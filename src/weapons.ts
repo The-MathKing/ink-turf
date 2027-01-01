@@ -116,6 +116,18 @@ export class WeaponSystem {
   private bombs: SubBomb[] = [];
   private beamTrails: BeamTrail[] = [];
   private inkStorms: InkStormCloud[] = [];
+  private waveBreakers: Array<{
+    group: THREE.Group;
+    ring: THREE.Mesh;
+    ringMat: THREE.MeshBasicMaterial;
+    owner: Character;
+    team: TeamId;
+    position: THREE.Vector3;
+    age: number;
+    waveIdx: number;
+    waveRadius: number;
+    hitIds: Set<string>;
+  }> = [];
   private booyahVortices: BooyahVortex[] = [];
   private jumpMarkers: SuperJumpMarker[] = [];
   private particles: InkParticle[] = [];
@@ -505,6 +517,51 @@ export class WeaponSystem {
     });
   }
 
+  spawnWaveBreaker(owner: Character, origin: THREE.Vector3, arena: Arena): void {
+    const group = new THREE.Group();
+    const gy = arena.getGroundHeight(origin.x, origin.z, origin.y + 1, 0.2);
+    const col = new THREE.Color(TEAM_COLORS[owner.team].hex);
+    const pylon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.42, 2.1, 8),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, flatShading: true })
+    );
+    pylon.position.y = 1.05;
+    group.add(pylon);
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    cap.position.y = 2.15;
+    group.add(cap);
+    group.position.set(origin.x, gy, origin.z);
+    this.scene.add(group);
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(TEAM_COLORS[owner.team].brightCss),
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.0, 32), ringMat);
+    ring.rotation.x = -Math.PI * 0.5;
+    ring.position.set(origin.x, gy + 0.14, origin.z);
+    this.scene.add(ring);
+
+    this.waveBreakers.push({
+      group,
+      ring,
+      ringMat,
+      owner,
+      team: owner.team,
+      position: new THREE.Vector3(origin.x, gy, origin.z),
+      age: 0,
+      waveIdx: 0,
+      waveRadius: 0.5,
+      hitIds: new Set(),
+    });
+  }
+
   spawnInkStorm(owner: Character, origin: THREE.Vector3, dir: THREE.Vector3): void {
     const group = new THREE.Group();
     const cloudMat = new THREE.MeshStandardMaterial({
@@ -756,6 +813,7 @@ export class WeaponSystem {
     this.updateTrizookaShots(safeDt, arena, characters, humanChar, audio, onHitConfirm, onSplat, visualOnly);
     this.updateBombs(safeDt, arena, characters, humanChar, audio, onHitConfirm, onSplat, visualOnly);
     this.updateInkStorms(safeDt, arena, characters, audio, onHitConfirm, onSplat, visualOnly);
+    this.updateWaveBreakers(safeDt, arena, characters, audio, onHitConfirm, onSplat, visualOnly);
     this.updateBooyahVortices(safeDt, arena, characters, audio, onHitConfirm, onSplat, visualOnly);
     this.updateBeamTrails(safeDt);
     this.updateJumpMarkers(safeDt);
@@ -1041,6 +1099,26 @@ export class WeaponSystem {
       const bomb = this.bombs[i];
       const def = SUB_WEAPONS[bomb.subId];
       bomb.age += dt;
+
+      if (bomb.subId === 'autobomb' && bomb.landed) {
+        // Walk & chase nearest enemy!
+        let target: Character | null = null;
+        let bestD = 16;
+        for (const c of characters) {
+          if (!c.alive || c.team === bomb.team) continue;
+          const d = c.position.distanceTo(bomb.position);
+          if (d < bestD) { bestD = d; target = c; }
+        }
+        if (target) {
+          const dx = target.position.x - bomb.position.x;
+          const dz = target.position.z - bomb.position.z;
+          const len = Math.max(0.1, Math.hypot(dx, dz));
+          bomb.position.x += (dx / len) * 6.8 * dt;
+          bomb.position.z += (dz / len) * 6.8 * dt;
+          bomb.mesh.position.y = arena.getGroundHeight(bomb.position.x, bomb.position.z, bomb.position.y + 0.5, 0.2) + 0.24 + Math.abs(Math.sin(bomb.age * 16)) * 0.14;
+          if (len < 1.8 && bomb.fuseTimer > 0.55) bomb.fuseTimer = 0.55;
+        }
+      }
 
       if (bomb.subId === 'curling_bomb') {
         // Curling Bomb slides smoothly along the ground, painting a swim lane & bouncing off walls!
@@ -1457,6 +1535,13 @@ export class WeaponSystem {
     }
     this.beamTrails = [];
 
+    for (const wb of this.waveBreakers) {
+      this.scene.remove(wb.group);
+      this.scene.remove(wb.ring);
+      wb.ring.geometry.dispose();
+      wb.ringMat.dispose();
+    }
+    this.waveBreakers = [];
     for (const s of this.inkStorms) this.scene.remove(s.group);
     this.inkStorms = [];
 
@@ -1476,5 +1561,54 @@ export class WeaponSystem {
 
     for (const p of this.particles) this.scene.remove(p.mesh);
     this.particles = [];
+  }
+
+  private updateWaveBreakers(
+    dt: number,
+    arena: Arena,
+    characters: Character[],
+    audio: AudioManager,
+    onHitConfirm: (attacker: Character) => void,
+    onSplat: SplatCallback,
+    visualOnly = false
+  ): void {
+    for (let i = this.waveBreakers.length - 1; i >= 0; i--) {
+      const wb = this.waveBreakers[i];
+      wb.age += dt;
+      wb.waveRadius += dt * 11.5;
+
+      if (wb.waveRadius > 14.5) {
+        wb.waveRadius = 0.5;
+        wb.waveIdx++;
+        wb.hitIds.clear();
+        audio.playSquidSurgeCharge();
+        if (wb.waveIdx >= 3) {
+          this.scene.remove(wb.group);
+          this.scene.remove(wb.ring);
+          wb.ring.geometry.dispose();
+          wb.ringMat.dispose();
+          this.waveBreakers.splice(i, 1);
+          continue;
+        }
+      }
+
+      wb.ring.scale.setScalar(wb.waveRadius);
+      wb.ringMat.opacity = Math.max(0.08, 0.9 * (1 - wb.waveRadius / 15));
+
+      if (!visualOnly) {
+        for (const c of characters) {
+          if (!c.alive || c.team === wb.team || wb.hitIds.has(c.id)) continue;
+          // Jump over Wave Breaker rings cleanly!
+          const gy = arena.getGroundHeight(c.position.x, c.position.z, c.position.y + 0.3, 0.2);
+          if (c.position.y > gy + 0.65) continue;
+          const dist = Math.hypot(c.position.x - wb.position.x, c.position.z - wb.position.z);
+          if (Math.abs(dist - wb.waveRadius) < 1.15) {
+            wb.hitIds.add(c.id);
+            c.takeDamage(45, wb.owner, arena, audio, onSplat);
+            onHitConfirm(wb.owner);
+          }
+        }
+      }
+    }
   }
 }

@@ -314,6 +314,10 @@ export class Game {
         this.weapons.spawnInkStorm(shooter, origin, dir);
         this.emitFx({ kind: 'ink_storm', ownerId: shooter.id, ox: origin.x, oy: origin.y, oz: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
       },
+      onWaveBreakerDeploy: (shooter, origin, dir) => {
+        this.weapons.spawnWaveBreaker(shooter, origin, this.arena);
+        this.emitFx({ kind: 'wave_breaker', ownerId: shooter.id, ox: origin.x, oy: origin.y, oz: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
+      },
       onBooyahLaunch: (shooter, origin, dir) => {
         this.weapons.spawnBooyahBomb(shooter, origin, dir);
         this.emitFx({ kind: 'booyah', ownerId: shooter.id, ox: origin.x, oy: origin.y, oz: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
@@ -591,6 +595,9 @@ export class Game {
       this.audio.playTrizookaFire();
     } else if (ev.kind === 'ink_storm') {
       this.weapons.spawnInkStorm(owner, origin, dir);
+      this.audio.playInkStormDeploy();
+    } else if (ev.kind === 'wave_breaker') {
+      this.weapons.spawnWaveBreaker(owner, origin, this.arena);
       this.audio.playInkStormDeploy();
     } else if (ev.kind === 'booyah') {
       this.weapons.spawnBooyahBomb(owner, origin, dir);

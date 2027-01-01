@@ -41,6 +41,7 @@ export interface WeaponActionCallbacks {
   onThrowSub: FireCallback;
   onTrizookaFire: FireCallback;
   onInkStormDeploy: FireCallback;
+  onWaveBreakerDeploy: FireCallback;
   onBooyahLaunch: FireCallback;
   onReefsliderDetonate: (owner: Character, pos: THREE.Vector3) => void;
   onCrushEnemy: (victim: Character, attacker: Character, damage: number) => void;
@@ -838,6 +839,9 @@ export class Character implements CombatantInfo {
     } else if (sp === 'ink_storm') {
       this.meshGroup.updateMatrixWorld(true);
       actions.onInkStormDeploy(this, this.getMuzzleWorldPos(), this.getAimDirection());
+      audio.playInkStormDeploy();
+    } else if (sp === 'wave_breaker') {
+      actions.onWaveBreakerDeploy(this, this.position.clone(), this.getAimDirection());
       audio.playInkStormDeploy();
     } else if (sp === 'reefslider') {
       this.reefsliderActive = true;

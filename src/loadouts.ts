@@ -235,6 +235,23 @@ export const SUB_WEAPONS: Record<SubWeaponId, SubWeaponDef> = {
     midDamage: 35,
     outerDamage: 25,
   },
+  autobomb: {
+    id: 'autobomb',
+    name: 'Autobomb',
+    shortName: 'AUTO',
+    inkCost: 55,
+    inkLockSec: 0.75,
+    throwSpeed: 19,
+    throwUpBoost: 5.5,
+    gravity: 26,
+    fuseAfterLand: 3.2,
+    maxFuse: 4.5,
+    innerRadius: 2.3,
+    outerRadius: 4.4,
+    splatRadius: 3.8,
+    innerDamage: 180,
+    outerDamage: 30,
+  },
   curling_bomb: {
     id: 'curling_bomb',
     name: 'Curling Bomb',
@@ -258,6 +275,7 @@ export const SPECIAL_WEAPONS: Record<SpecialWeaponId, SpecialWeaponDef> = {
   trizooka: { id: 'trizooka', name: 'Trizooka', shortName: 'TRIZOOKA', badge: '3-SHOT', desc: 'Fires 3 spiral triple-orb ink blasts with high AoE damage.' },
   ink_storm: { id: 'ink_storm', name: 'Ink Storm', shortName: 'STORM', badge: '8s CLOUD', desc: 'Throws a drifting rain cloud that inks turf and chips enemies.' },
   booyah_bomb: { id: 'booyah_bomb', name: 'Booyah Bomb', shortName: 'BOOYAH', badge: 'VORTEX', desc: 'Hover armored, mash Space/Q to charge, hurl a massive ink vortex.' },
+  wave_breaker: { id: 'wave_breaker', name: 'Wave Breaker', shortName: 'WAVE', badge: 'PULSE', desc: 'Drops a pylon that sends 3 expanding shockwave rings — jump over them!' },
   reefslider: { id: 'reefslider', name: 'Reefslider', shortName: 'SLIDER', badge: 'RUSH', desc: 'Charge forward on an armored shark float and explode on impact.' },
 };
 
@@ -332,7 +350,7 @@ export const WEAPON_KITS: Record<WeaponKitId, WeaponKitDef> = {
   },
   carbon_roller: {
     id: 'carbon_roller', name: 'Carbon Roller', weaponClass: 'roller', classLabel: 'ROLLER',
-    subId: 'burst_bomb', specialId: 'trizooka', specialPoints: 180,
+    subId: 'autobomb', specialId: 'trizooka', specialPoints: 180,
     desc: 'Ultra-light high-speed roller with rapid flicks and speedy ink rolling.',
     stats: { statA: { label: 'RANGE', value: 36 }, statB: { label: 'INK SPEED', value: 84 }, statC: { label: 'HANDLING', value: 82 } },
     fireRate: 2.6, inkCost: 5.0, inkRecoveryDelay: 0.4, baseDamage: 125, minDamage: 28, speed: 26, gravity: 30,
@@ -361,7 +379,7 @@ export const WEAPON_KITS: Record<WeaponKitId, WeaponKitDef> = {
   },
   eliter_4k: {
     id: 'eliter_4k', name: 'E-liter 4K', weaponClass: 'charger', classLabel: 'CHARGER',
-    subId: 'suction_bomb', specialId: 'trizooka', specialPoints: 200,
+    subId: 'suction_bomb', specialId: 'wave_breaker', specialPoints: 200,
     desc: 'Longest-range sniper in the game with devastating 180-damage piercing beams.',
     stats: { statA: { label: 'RANGE', value: 98 }, statB: { label: 'CHARGE', value: 28 }, statC: { label: 'MOBILITY', value: 24 } },
     fireRate: 1, inkCost: 25, inkRecoveryDelay: 0.48, baseDamage: 180, minDamage: 50, speed: 100, gravity: 0,
@@ -419,7 +437,7 @@ export const WEAPON_KITS: Record<WeaponKitId, WeaponKitDef> = {
   // ===== BLASTERS (2) =====
   blaster: {
     id: 'blaster', name: 'Blaster', weaponClass: 'blaster', classLabel: 'BLASTER',
-    subId: 'splat_bomb', specialId: 'trizooka', specialPoints: 180,
+    subId: 'autobomb', specialId: 'trizooka', specialPoints: 180,
     desc: 'Fires explosive ink rounds: 125 direct 1-shot or 60 airburst splash around corners!',
     stats: { statA: { label: 'RANGE', value: 44 }, statB: { label: 'IMPACT', value: 86 }, statC: { label: 'FIRE RATE', value: 26 } },
     fireRate: 1.2, inkCost: 10.0, inkRecoveryDelay: 0.65, baseDamage: 125, minDamage: 50, speed: 24, gravity: 6,
@@ -439,7 +457,7 @@ export const WEAPON_KITS: Record<WeaponKitId, WeaponKitDef> = {
   // ===== SPLATLINGS (2) =====
   heavy_splatling: {
     id: 'heavy_splatling', name: 'Heavy Splatling', weaponClass: 'splatling', classLabel: 'SPLATLING',
-    subId: 'suction_bomb', specialId: 'ink_storm', specialPoints: 190,
+    subId: 'suction_bomb', specialId: 'wave_breaker', specialPoints: 190,
     desc: 'Hold LMB to spin up the rotary gatling, then unleash a scorching 18/s long-range stream!',
     stats: { statA: { label: 'RANGE', value: 78 }, statB: { label: 'CHARGE', value: 42 }, statC: { label: 'FIRE RATE', value: 98 } },
     fireRate: 18, inkCost: 22.5, inkRecoveryDelay: 0.45, baseDamage: 28, minDamage: 14, speed: 44, gravity: 22,

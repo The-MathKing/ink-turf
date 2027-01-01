@@ -138,6 +138,7 @@ export type FxKind =
   | 'sub'
   | 'trizooka'
   | 'ink_storm'
+  | 'wave_breaker'
   | 'booyah'
   | 'reefslider'
   | 'super_jump';

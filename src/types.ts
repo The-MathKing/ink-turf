@@ -49,9 +49,9 @@ export type WeaponKitId =
   | 'inkbrush'
   | 'octobrush';
 
-export type SubWeaponId = 'splat_bomb' | 'suction_bomb' | 'burst_bomb' | 'curling_bomb';
+export type SubWeaponId = 'splat_bomb' | 'suction_bomb' | 'burst_bomb' | 'curling_bomb' | 'autobomb';
 
-export type SpecialWeaponId = 'trizooka' | 'ink_storm' | 'booyah_bomb' | 'reefslider';
+export type SpecialWeaponId = 'trizooka' | 'ink_storm' | 'booyah_bomb' | 'reefslider' | 'wave_breaker';
 
 export type StageId =
   | 'urchin_underpass'
