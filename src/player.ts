@@ -697,6 +697,15 @@ export class Character implements CombatantInfo {
       flare.position.set(0, 0.02, -0.32);
       this.heldWeaponGroup.add(flare);
       this.muzzleMarker.position.set(0, 0.02, -0.5);
+    } else if (wc === 'brush') {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.05, 6), darkMat);
+      handle.rotation.x = Math.PI * 0.5;
+      handle.position.set(-0.08, -0.06, -0.45);
+      this.heldWeaponGroup.add(handle);
+      const bristles = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.42), accentMat);
+      bristles.position.set(-0.08, -0.06, -1.0);
+      this.heldWeaponGroup.add(bristles);
+      this.muzzleMarker.position.set(-0.08, -0.02, -1.1);
     } else if (wc === 'splatling') {
       const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.36, 10), accentMat);
       tank.rotation.x = Math.PI * 0.5;
@@ -1327,8 +1336,8 @@ export class Character implements CombatantInfo {
           this.emptyClickCooldown = 0.28;
         }
       }
-    } else if (wc === 'roller') {
-      if (fireJustPressed && this.fireCooldown <= 0) {
+    } else if (wc === 'roller' || wc === 'brush') {
+      if ((fireJustPressed || (wc === 'brush' && input.firePrimary && !this.isRolling)) && this.fireCooldown <= 0) {
         const cost = this.kit.inkCost * costMult;
         if (this.ink >= cost) {
           this.ink -= cost;

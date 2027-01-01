@@ -8,6 +8,7 @@ import {
   StageId,
   TeamId,
   TurfScoreResult,
+  WeaponClass,
   WeaponKitId,
 } from './types';
 import { applyColorPreset, MATCH_CONFIG, PLAYER_CONFIG, TEAM_COLORS } from './config';
@@ -20,6 +21,8 @@ import {
   SPECIAL_WEAPONS,
   STAGE_LIST,
   SUB_WEAPONS,
+  getWeaponIconSvg,
+  WEAPON_CLASSES,
   WEAPON_KIT_LIST,
   WEAPON_KITS,
 } from './loadouts';
@@ -79,6 +82,7 @@ export class Game {
   private readonly net = new NetworkManager();
   private inMatchMenu = false;
   private activeHubTab: 'battle' | 'equip' | 'guide' = 'battle';
+  private weaponFilter: 'all' | WeaponClass = 'all';
 
   private characters: Character[] = [];
   private bots: { character: Character; controller: BotController }[] = [];
@@ -225,6 +229,13 @@ export class Game {
   private readonly rhModeLabelEl = document.getElementById('rh-mode-label')!;
   private readonly rhStatusTextEl = document.getElementById('rh-status-text')!;
   private readonly resultsBannerEl = document.getElementById('results-banner')!;
+  private readonly weaponClassTabsEl = document.getElementById('weapon-class-tabs')!;
+  private readonly openEquipBtn = document.getElementById('open-equip-btn')!;
+  private readonly equipDoneBtn = document.getElementById('equip-done-btn')!;
+  private readonly guideDoneBtn = document.getElementById('guide-done-btn')!;
+  private readonly footerWpnIconEl = document.getElementById('footer-wpn-icon')!;
+  private readonly footerWpnNameEl = document.getElementById('footer-wpn-name')!;
+  private readonly footerWpnKitEl = document.getElementById('footer-wpn-kit')!;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     try {
@@ -366,8 +377,12 @@ export class Game {
 
     this.net.onClientLeft = (peerId) => {
       if (this.net.mode !== 'host') return;
+      const leftMember = this.lobbyMembers.find((m) => m.id === peerId);
       this.lobbyMembers = this.lobbyMembers.filter((m) => m.id !== peerId);
       this.remoteInputs.delete(peerId);
+      if (leftMember) {
+        this.mpStatusEl.textContent = `${leftMember.name} left the room. (${this.lobbyMembers.length}/8)`;
+      }
 
       // If mid-match, convert disconnected player into an AI bot seamlessly!
       if (this.phase === 'playing') {
@@ -411,9 +426,13 @@ export class Game {
             isHost: false,
           });
         }
+        const joinedName = (msg.name || 'Inkling').slice(0, 14);
         const lobby = this.getLobbyState();
         this.net.sendToPeer(fromPeerId, { type: 'welcome', yourId: fromPeerId, lobby });
         this.net.broadcast({ type: 'lobby', lobby });
+        this.mpStatusEl.textContent = `✓ ${joinedName} joined! (${this.lobbyMembers.length}/8 in room)`;
+        this.audio.unlock();
+        this.audio.playSpecialReady();
         this.renderLobbyUI();
       } else if (msg.type === 'change_kit_live') {
         const ch = this.characters.find((c) => c.id === fromPeerId);
@@ -647,7 +666,7 @@ export class Game {
       this.mpRosterEl.classList.add('hidden');
       this.switchTeamBtn.classList.add('hidden');
       this.playBtn.disabled = false;
-      this.playBtn.textContent = 'BATTLE START!';
+      this.playBtn.textContent = 'LET\'S GO!';
     } else if (mode === 'host') {
       this.mpPanelEl.classList.remove('hidden');
       this.mpHostControlsEl.classList.remove('hidden');
@@ -655,7 +674,7 @@ export class Game {
       this.mpRosterEl.classList.remove('hidden');
       this.switchTeamBtn.classList.remove('hidden');
       this.playBtn.disabled = false;
-      this.playBtn.textContent = 'BATTLE START!';
+      this.playBtn.textContent = 'LET\'S GO!';
       if (this.net.mode !== 'host') {
         this.net.hostRoom();
         this.localPlayerId = this.net.localId;
@@ -834,9 +853,26 @@ export class Game {
       this.modeGridEl.appendChild(btn);
     }
 
-    // Weapon cards
+    // Class filter tabs
+    this.weaponClassTabsEl.innerHTML = '';
+    for (const cls of WEAPON_CLASSES) {
+      const tbtn = document.createElement('button');
+      tbtn.type = 'button';
+      tbtn.className = `pb-cls-tab ${this.weaponFilter === cls.id ? 'active' : ''}`;
+      tbtn.textContent = cls.label;
+      tbtn.addEventListener('click', () => {
+        this.weaponFilter = cls.id;
+        this.renderLobbyUI();
+      });
+      this.weaponClassTabsEl.appendChild(tbtn);
+    }
+
+    // Weapon cards (filtered by selected class)
     this.weaponGridEl.innerHTML = '';
-    for (const kit of WEAPON_KIT_LIST) {
+    const filteredKits = this.weaponFilter === 'all'
+      ? WEAPON_KIT_LIST
+      : WEAPON_KIT_LIST.filter((k) => k.weaponClass === this.weaponFilter);
+    for (const kit of filteredKits) {
       const sub = SUB_WEAPONS[kit.subId];
       const sp = SPECIAL_WEAPONS[kit.specialId];
       const card = document.createElement('button');
@@ -844,9 +880,10 @@ export class Game {
       card.className = `weapon-card ${kit.id === this.loadout.weaponId ? 'selected' : ''}`;
       card.innerHTML = `
         <div class="wc-top">
-          <span class="wc-name">${kit.name}</span>
+          <span class="wc-icon-wrap">${getWeaponIconSvg(kit.weaponClass)}</span>
           <span class="wc-class">${kit.classLabel}</span>
         </div>
+        <div class="wc-name" style="margin-bottom:4px">${kit.name}</div>
         <div class="wc-kit-tags">
           <span class="wc-tag">Sub: ${sub.name}</span>
           <span class="wc-tag">Sp: ${sp.name} (${kit.specialPoints}p)</span>
@@ -946,33 +983,75 @@ export class Game {
     // Persistent summary footer
     const gmName = GAME_MODES[this.loadout.modeId].name;
     const stName = STAGE_LIST.find((s) => s.id === this.loadout.stageId)?.name ?? this.loadout.stageId;
-    const wName = WEAPON_KITS[this.loadout.weaponId].name;
-    this.hubSummaryEl.textContent = `${gmName}  ·  ${stName}  ·  ${wName}`;
+    const eqKit = WEAPON_KITS[this.loadout.weaponId];
+    this.footerWpnIconEl.innerHTML = getWeaponIconSvg(eqKit.weaponClass);
+    this.footerWpnNameEl.textContent = eqKit.name;
+    this.footerWpnKitEl.textContent = `${SUB_WEAPONS[eqKit.subId].name} · ${SPECIAL_WEAPONS[eqKit.specialId].name}`;
+    this.hubSummaryEl.textContent = `${gmName}  ·  ${stName}`;
     this.endMatchBtn.classList.toggle('hidden', !this.inMatchMenu || this.net.mode === 'client');
     if (this.inMatchMenu) {
       this.playBtn.disabled = false;
       this.playBtn.textContent = 'RESUME MATCH';
     }
 
-    if (this.net.mode !== 'offline' && this.lobbyMembers.length > 0) {
-      this.mpRosterEl.classList.remove('hidden');
-      this.switchTeamBtn.classList.remove('hidden');
-      this.rosterHdrT1El.textContent = TEAM_COLORS[1].name.toUpperCase();
-      this.rosterHdrT2El.textContent = TEAM_COLORS[2].name.toUpperCase();
-      this.mpRosterTeam1El.innerHTML = '';
-      this.mpRosterTeam2El.innerHTML = '';
-      for (const m of this.lobbyMembers) {
-        const row = document.createElement('div');
-        row.className = 'roster-entry';
-        const tag = m.isHost ? ' ★' : m.id === this.localPlayerId ? ' (YOU)' : '';
-        row.innerHTML = `<span>${m.name}${tag}</span><span class="re-kit">${WEAPON_KITS[m.kitId].name}</span>`;
-        if (m.team === 1) this.mpRosterTeam1El.appendChild(row);
-        else this.mpRosterTeam2El.appendChild(row);
+    // Authentic 4-slot Alpha vs Bravo Private Battle cards (Solo & Online!)
+    this.rosterHdrT1El.textContent = TEAM_COLORS[1].name.toUpperCase();
+    this.rosterHdrT2El.textContent = TEAM_COLORS[2].name.toUpperCase();
+    const membersToShow: LobbyMember[] =
+      this.net.mode === 'offline'
+        ? [{
+            id: this.localPlayerId,
+            name: this.playerName,
+            team: this.localTeam,
+            kitId: this.loadout.weaponId,
+            gear: [...this.loadout.gear],
+            isHost: true,
+          }]
+        : this.lobbyMembers;
+
+    const renderTeamSlots = (el: HTMLElement, team: 1 | 2) => {
+      el.innerHTML = '';
+      const humans = membersToShow.filter((m) => m.team === team);
+      for (let i = 0; i < 4; i++) {
+        const slot = document.createElement('div');
+        if (i < humans.length) {
+          const m = humans[i];
+          const isYou = m.id === this.localPlayerId;
+          const k = WEAPON_KITS[m.kitId];
+          slot.className = `pb-slot ${isYou ? 'you' : ''}`;
+          slot.innerHTML = `
+            <span class="pb-slot-icon">${getWeaponIconSvg(k.weaponClass)}</span>
+            <div class="pb-slot-info">
+              <div class="pb-slot-name">${m.name}${m.isHost ? ' ★' : ''}</div>
+              <div class="pb-slot-wpn">${k.name}</div>
+            </div>
+            ${isYou ? '<span class="pb-slot-badge">YOU</span>' : ''}
+          `;
+        } else if (this.fillBots) {
+          const botName = team === 1 ? ALLY_NAMES[i % ALLY_NAMES.length] : ENEMY_NAMES[i % ENEMY_NAMES.length];
+          const botKit = WEAPON_KITS[BOT_KIT_POOL[(i + (team === 2 ? 2 : 0)) % BOT_KIT_POOL.length]];
+          slot.className = 'pb-slot bot';
+          slot.innerHTML = `
+            <span class="pb-slot-icon">${getWeaponIconSvg(botKit.weaponClass)}</span>
+            <div class="pb-slot-info">
+              <div class="pb-slot-name">${botName}</div>
+              <div class="pb-slot-wpn">${botKit.name}</div>
+            </div>
+            <span class="pb-slot-badge bot-b">BOT</span>
+          `;
+        } else {
+          slot.className = 'pb-slot empty';
+          slot.textContent = 'OPEN SLOT';
+        }
+        el.appendChild(slot);
       }
-      if (this.net.mode === 'client') {
-        this.playBtn.disabled = true;
-        this.playBtn.textContent = 'WAITING FOR HOST...';
-      }
+    };
+    renderTeamSlots(this.mpRosterTeam1El, 1);
+    renderTeamSlots(this.mpRosterTeam2El, 2);
+
+    if (this.net.mode === 'client' && !this.inMatchMenu) {
+      this.playBtn.disabled = true;
+      this.playBtn.textContent = 'WAITING FOR HOST...';
     }
   }
 
@@ -1045,6 +1124,9 @@ export class Game {
     this.tabBattleBtn.addEventListener('click', () => this.setHubTab('battle'));
     this.tabEquipBtn.addEventListener('click', () => this.setHubTab('equip'));
     this.tabGuideBtn.addEventListener('click', () => this.setHubTab('guide'));
+    this.openEquipBtn.addEventListener('click', () => this.setHubTab('equip'));
+    this.equipDoneBtn.addEventListener('click', () => this.setHubTab('battle'));
+    this.guideDoneBtn.addEventListener('click', () => this.setHubTab('battle'));
     this.endMatchBtn.addEventListener('click', () => {
       this.inMatchMenu = false;
       if (this.net.mode === 'host') this.net.broadcast({ type: 'return_lobby' });
@@ -1246,7 +1328,7 @@ export class Game {
     this.phase = 'start';
     this.inMatchMenu = false;
     this.playBtn.disabled = this.net.mode === 'client';
-    this.playBtn.textContent = this.net.mode === 'client' ? 'WAITING FOR HOST...' : 'BATTLE START!';
+    this.playBtn.textContent = this.net.mode === 'client' ? 'WAITING FOR HOST...' : 'LET\'S GO!';
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.audio.playSwimLoopUpdate(false, 0);
     this.hudEl.classList.add('hidden');

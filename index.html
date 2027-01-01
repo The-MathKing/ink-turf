@@ -4,20 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ff6b00'/><circle cx='11' cy='11' r='4' fill='%23ffaa55'/><circle cx='25' cy='8' r='3' fill='%230077ff'/></svg>" />
-    <title>INK TURF // 3D Turf War & Ranked Multiplayer</title>
+    <title>INK TURF // Splatoon-Style Private Battle & 3D Shooter</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
-      <!-- HUD Overlay -->
+      <!-- In-Match HUD Overlay -->
       <div id="hud" class="hidden">
-        <!-- Top Bar: Team indicators & Match Timer -->
         <div id="top-bar">
           <div class="team-badge orange">
             <span class="team-dot"></span>
-            <span class="team-label" id="team1-label">TEAM 1</span>
+            <span class="team-label" id="team1-label">ALPHA</span>
             <div class="team-icons" id="orange-team-icons"></div>
           </div>
           <div id="timer-box">
@@ -25,12 +24,11 @@
           </div>
           <div class="team-badge blue">
             <div class="team-icons" id="blue-team-icons"></div>
-            <span class="team-label" id="team2-label">TEAM 2</span>
+            <span class="team-label" id="team2-label">BRAVO</span>
             <span class="team-dot"></span>
           </div>
         </div>
 
-        <!-- Ranked Objective Scoreboard HUD (Splat Zones / Tower Control / Rainmaker / Clam Blitz) -->
         <div id="ranked-hud" class="hidden">
           <div class="rh-score t1">
             <span id="rh-score1">100</span>
@@ -46,7 +44,6 @@
           </div>
         </div>
 
-        <!-- Circular Special Weapon Gauge (Top Right) -->
         <div id="special-gauge-wrap">
           <svg id="special-ring-svg" viewBox="0 0 80 80">
             <circle class="sp-bg" cx="40" cy="40" r="34" />
@@ -58,11 +55,9 @@
           </div>
         </div>
 
-        <!-- Top-Left Pills -->
-        <div id="map-hint-pill"><kbd>M</kbd> MAP · <kbd>L</kbd>/<kbd>ESC</kbd> SWITCH WEAPON</div>
+        <div id="map-hint-pill"><kbd>M</kbd> MAP · <kbd>L</kbd>/<kbd>ESC</kbd> EQUIP</div>
         <div id="net-pill" class="hidden">ONLINE</div>
 
-        <!-- Weapon-Class Dynamic Reticle -->
         <div id="crosshair">
           <div class="ch-ring" id="ch-ring"></div>
           <svg id="charger-ring-svg" class="hidden" viewBox="0 0 56 56">
@@ -80,12 +75,10 @@
         </div>
         <div id="muzzle-reticle" class="hidden"></div>
 
-        <!-- Status Toasts & Kill Feed -->
         <div id="kill-feed"></div>
         <div id="status-banner" class="hidden"></div>
         <div id="damage-vignette"></div>
 
-        <!-- Respawn Overlay -->
         <div id="respawn-overlay" class="hidden">
           <div class="respawn-card">
             <div class="respawn-title">SPLATTED!</div>
@@ -94,7 +87,6 @@
           </div>
         </div>
 
-        <!-- Live Overhead Turf Map Overlay with Super Jump -->
         <div id="turf-map-overlay" class="hidden">
           <div class="turf-map-card">
             <div class="turf-map-header">
@@ -106,7 +98,6 @@
           </div>
         </div>
 
-        <!-- Bottom-Right Ink & Equipped Kit Status -->
         <div id="bottom-hud">
           <div class="hud-pill" id="form-indicator">HUMANOID</div>
           <div class="ink-gauge-wrap">
@@ -124,7 +115,6 @@
           </div>
         </div>
 
-        <!-- Bottom-Left Health -->
         <div id="bottom-left-hud">
           <div class="hp-wrap">
             <div class="hp-label">HP <span id="hp-text">100</span></div>
@@ -135,139 +125,180 @@
         </div>
       </div>
 
-      <!-- 3-Tab Splatoon Lobby Hub Overlay -->
+      <!-- ===== SPLATOON 3 PRIVATE BATTLE LOBBY HUB ===== -->
       <div id="start-overlay">
-        <div class="lobby-card">
-          <div class="hub-header">
-            <div class="hub-brand">
-              <div class="logo-badge">ALL 5 MODES · 5 FULL MAPS · 8 WEAPONS</div>
-              <h1 class="game-title">INK<span>TURF</span></h1>
-            </div>
-            <div class="hub-nav-tabs">
-              <button type="button" class="hub-tab active" id="tab-battle-btn">BATTLE</button>
-              <button type="button" class="hub-tab" id="tab-equip-btn">EQUIP (8)</button>
-              <button type="button" class="hub-tab" id="tab-guide-btn">GUIDE</button>
-            </div>
-            <label class="mp-name-wrap">
-              <span>NAME</span>
-              <input id="player-name-input" type="text" maxlength="14" value="Player" placeholder="Nickname" />
-            </label>
-          </div>
-
-          <!-- TAB 1: BATTLE (Modes, Maps, Multiplayer Room) -->
-          <div id="tab-battle" class="hub-tab-pane">
-            <div class="mp-bar">
-              <div class="mp-bar-top">
-                <div class="mp-mode-pills">
-                  <button type="button" class="mp-mode-btn active" id="mode-solo-btn">SOLO vs BOTS</button>
-                  <button type="button" class="mp-mode-btn" id="mode-host-btn">HOST ONLINE</button>
-                  <button type="button" class="mp-mode-btn" id="mode-join-btn">JOIN ROOM</button>
-                </div>
-                <div class="duration-row">
-                  <button type="button" class="dur-btn" data-sec="120">2:00</button>
-                  <button type="button" class="dur-btn active" data-sec="180">3:00</button>
-                  <button type="button" class="dur-btn" data-sec="300">5:00</button>
-                </div>
-              </div>
-
-              <div id="mp-panel" class="hidden">
-                <div id="mp-join-controls" class="hidden">
-                  <input id="join-code-input" type="text" maxlength="4" placeholder="CODE" />
-                  <button type="button" id="join-room-btn" class="mp-action-btn">JOIN</button>
-                  <button type="button" id="join-cancel-btn" class="mp-action-btn ghost">LEAVE</button>
-                </div>
-                <div id="mp-host-controls" class="hidden">
-                  <div class="room-code-box">
-                    <span class="rc-label">ROOM CODE</span>
-                    <span id="room-code-display">----</span>
-                  </div>
-                  <button type="button" id="copy-invite-btn" class="mp-action-btn">COPY INVITE LINK</button>
-                  <label class="mp-check"><input type="checkbox" id="fill-bots-toggle" checked /> Fill with Bots</label>
-                  <button type="button" id="host-leave-btn" class="mp-action-btn ghost">CLOSE</button>
-                </div>
-                <div class="mp-status-row">
-                  <span id="mp-status">Ready.</span>
-                  <button type="button" id="switch-team-btn" class="mp-mini-btn hidden">SWITCH TEAM</button>
-                </div>
-                <div id="mp-roster" class="mp-roster hidden">
-                  <div class="roster-col t1">
-                    <div class="roster-hdr" id="roster-hdr-t1">TEAM 1</div>
-                    <div id="mp-roster-team1"></div>
-                  </div>
-                  <div class="roster-col t2">
-                    <div class="roster-hdr" id="roster-hdr-t2">TEAM 2</div>
-                    <div id="mp-roster-team2"></div>
-                  </div>
-                </div>
-              </div>
+        <div class="pb-shell">
+          <!-- Skewed Top Header Bar -->
+          <div class="pb-topbar">
+            <div class="pb-title-cluster">
+              <div class="pb-mode-sticker">PRIVATE BATTLE</div>
+              <h1 class="pb-logo">INK<span>TURF</span></h1>
             </div>
 
-            <div class="battle-grid">
-              <div class="lobby-section">
-                <div class="section-title">GAME MODE</div>
-                <div class="mode-card-grid" id="mode-grid"></div>
-              </div>
-              <div class="lobby-section">
-                <div class="section-title">FULL STAGE (80×80)</div>
-                <div class="stage-list" id="stage-list"></div>
-              </div>
+            <div class="pb-conn-tabs">
+              <button type="button" class="mp-mode-btn active" id="mode-solo-btn">SOLO</button>
+              <button type="button" class="mp-mode-btn" id="mode-host-btn">HOST ROOM</button>
+              <button type="button" class="mp-mode-btn" id="mode-join-btn">JOIN</button>
+            </div>
+
+            <div class="pb-top-right">
+              <button type="button" class="pb-nav-pill" id="tab-guide-btn">GUIDE</button>
+              <label class="pb-name-tag">
+                <span>TAG</span>
+                <input id="player-name-input" type="text" maxlength="14" value="Player" placeholder="Name" />
+              </label>
             </div>
           </div>
 
-          <!-- TAB 2: EQUIP (8 Weapons, Gear, Colors — switch mid-room without disconnecting!) -->
-          <div id="tab-equip" class="hub-tab-pane hidden">
-            <div class="equip-banner">Tip: Change weapons anytime inside an online room or mid-match (<kbd>L</kbd> / <kbd>ESC</kbd>) without disconnecting!</div>
-            <div class="lobby-grid">
-              <div class="lobby-section">
-                <div class="section-title">MAIN WEAPON KIT (8)</div>
-                <div class="weapon-grid" id="weapon-grid"></div>
-                <div class="weapon-detail-bar" id="weapon-detail-bar"></div>
+          <!-- Hidden compat nav buttons so existing TS references stay clean -->
+          <button type="button" class="hidden" id="tab-battle-btn"></button>
+          <button type="button" class="hidden" id="tab-equip-btn"></button>
+
+          <!-- Connection Strip (Visible when Hosting or Joining) -->
+          <div id="mp-panel" class="pb-conn-strip hidden">
+            <div id="mp-join-controls" class="hidden">
+              <input id="join-code-input" type="text" maxlength="4" placeholder="CODE" />
+              <button type="button" id="join-room-btn" class="pb-yellow-btn sm">JOIN ROOM</button>
+              <button type="button" id="join-cancel-btn" class="pb-ghost-btn sm">LEAVE</button>
+            </div>
+            <div id="mp-host-controls" class="hidden">
+              <div class="room-code-box">
+                <span class="rc-label">PASSCODE</span>
+                <span id="room-code-display">----</span>
               </div>
-              <div class="lobby-sidebar">
-                <div class="lobby-section">
-                  <div class="section-title">INK COLORS</div>
+              <button type="button" id="copy-invite-btn" class="pb-yellow-btn sm">COPY INVITE LINK</button>
+              <label class="mp-check"><input type="checkbox" id="fill-bots-toggle" checked /> Fill Empty Slots with Bots</label>
+              <button type="button" id="host-leave-btn" class="pb-ghost-btn sm">CLOSE ROOM</button>
+            </div>
+            <div id="mp-status" class="pb-status-pill">Ready.</div>
+          </div>
+
+          <!-- MAIN VIEW: Authentic Splatoon 3 Alpha vs Bravo Private Battle Room -->
+          <div id="tab-battle" class="pb-stage">
+            <!-- Left: Team Alpha (4 slots) vs Team Bravo (4 slots) -->
+            <div class="pb-teams-area">
+              <div class="pb-team-col alpha">
+                <div class="pb-team-hdr">
+                  <span class="pb-team-swatch t1"></span>
+                  <span id="roster-hdr-t1">ALPHA</span>
+                  <span class="pb-team-sub">TEAM 1</span>
+                </div>
+                <div class="pb-slots" id="mp-roster-team1"></div>
+              </div>
+
+              <div class="pb-vs-center">
+                <div class="pb-vs-badge">VS</div>
+                <button type="button" id="switch-team-btn" class="pb-switch-btn">⇄ SWITCH<br />TEAM</button>
+              </div>
+
+              <div class="pb-team-col bravo">
+                <div class="pb-team-hdr">
+                  <span class="pb-team-swatch t2"></span>
+                  <span id="roster-hdr-t2">BRAVO</span>
+                  <span class="pb-team-sub">TEAM 2</span>
+                </div>
+                <div class="pb-slots" id="mp-roster-team2"></div>
+              </div>
+            </div>
+
+            <!-- Right: Host Rules Panel (Mode, Stage, Colors, Time, Start!) -->
+            <div class="pb-rules-panel">
+              <div class="pb-panel-card">
+                <div class="pb-card-label">RULE / MODE</div>
+                <div class="pb-mode-pills" id="mode-grid"></div>
+              </div>
+
+              <div class="pb-panel-card">
+                <div class="pb-card-label">STAGE <small>(80×80 FULL ARENA)</small></div>
+                <div class="pb-stage-grid" id="stage-list"></div>
+              </div>
+
+              <div class="pb-panel-card pb-rules-row">
+                <div>
+                  <div class="pb-card-label">INK COLORS</div>
                   <div class="color-list" id="color-list"></div>
                 </div>
-                <div class="lobby-section">
-                  <div class="section-title">GEAR ABILITIES <span class="section-sub">(click to cycle)</span></div>
+                <div>
+                  <div class="pb-card-label">TIME</div>
+                  <div class="duration-col">
+                    <button type="button" class="dur-btn" data-sec="120">2:00</button>
+                    <button type="button" class="dur-btn active" data-sec="180">3:00</button>
+                    <button type="button" class="dur-btn" data-sec="300">5:00</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden compatibility anchor -->
+          <div id="mp-roster" class="hidden"></div>
+
+          <!-- EQUIP DRAWER (23 Weapons across 8 Classes + Class Filter Tabs!) -->
+          <div id="tab-equip" class="pb-equip-view hidden">
+            <div class="pb-equip-top">
+              <div class="pb-class-tabs" id="weapon-class-tabs"></div>
+              <button type="button" class="pb-yellow-btn sm" id="equip-done-btn">DONE</button>
+            </div>
+            <div class="pb-equip-body">
+              <div class="pb-weapon-col">
+                <div class="weapon-grid" id="weapon-grid"></div>
+              </div>
+              <div class="pb-equip-side">
+                <div class="weapon-detail-bar" id="weapon-detail-bar"></div>
+                <div class="pb-panel-card">
+                  <div class="pb-card-label">GEAR ABILITIES <small>(click to cycle)</small></div>
                   <div class="gear-row" id="gear-row"></div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- TAB 3: GUIDE -->
-          <div id="tab-guide" class="hub-tab-pane hidden">
+          <!-- GUIDE VIEW -->
+          <div id="tab-guide" class="pb-guide-view hidden">
+            <div class="pb-equip-top">
+              <div class="pb-card-label">CONTROLS &amp; ALL 5 MODES</div>
+              <button type="button" class="pb-yellow-btn sm" id="guide-done-btn">BACK</button>
+            </div>
             <div class="guide-grid">
               <div class="guide-card">
                 <h3>5 Multiplayer Modes</h3>
                 <ul>
-                  <li><strong>Turf War:</strong> Paint the most floor in 3:00 (+1000p win bonus).</li>
+                  <li><strong>Turf War:</strong> Highest floor coverage % wins (+1000p win bonus).</li>
                   <li><strong>Splat Zones:</strong> Capture zone(s) to tick 100→0 with +Penalty on loss.</li>
-                  <li><strong>Tower Control:</strong> Stand on the moving Tower to push it along the rail.</li>
-                  <li><strong>Rainmaker:</strong> Pop the shield, carry the golden bazooka to the enemy pedestal.</li>
-                  <li><strong>Clam Blitz:</strong> Grab 8 clams for a Power Clam, press <strong>F</strong> to break barrier &amp; score!</li>
+                  <li><strong>Tower Control:</strong> Stand on the moving Tower to ride along the rail.</li>
+                  <li><strong>Rainmaker:</strong> Pop the shield &amp; carry the golden bazooka to the enemy pedestal.</li>
+                  <li><strong>Clam Blitz:</strong> Collect 8 clams → Power Clam → press <strong>F</strong> to break barrier &amp; score!</li>
                 </ul>
               </div>
               <div class="guide-card">
-                <h3>Controls &amp; Tech</h3>
+                <h3>Controls &amp; Advanced Tech</h3>
                 <ul>
-                  <li><kbd>WASD</kbd> Move · <kbd>MOUSE</kbd> Aim · <kbd>LMB</kbd> Fire / Charge</li>
-                  <li><kbd>SHIFT</kbd> Squid Swim, Wall Climb &amp; drop through Steel Grates</li>
-                  <li><kbd>SPACE</kbd> Jump · Squid Roll (reverse while fast) · Squid Surge (wall)</li>
+                  <li><kbd>WASD</kbd> Move · <kbd>MOUSE</kbd> Aim · <kbd>LMB</kbd> Fire / Charge / Roll</li>
+                  <li><kbd>SHIFT</kbd> Squid Swim, Climb Inked Walls &amp; drop through Steel Grates</li>
+                  <li><kbd>SPACE</kbd> Jump · Squid Roll · Squid Surge · Dualies Dodge Roll</li>
                   <li><kbd>RMB</kbd>/<kbd>E</kbd> Sub Bomb · <kbd>Q</kbd> Special · <kbd>F</kbd> Throw Clam</li>
-                  <li><kbd>M</kbd>/<kbd>TAB</kbd> Turf Map + <kbd>0/1/2/3</kbd> Super Jump · <kbd>L</kbd> Swap Weapon</li>
+                  <li><kbd>M</kbd>/<kbd>TAB</kbd> Turf Map + <kbd>0/1/2/3</kbd> Super Jump · <kbd>L</kbd> Change Weapon</li>
                 </ul>
               </div>
             </div>
           </div>
 
-          <!-- Persistent Footer Summary + Start / Resume -->
-          <div class="hub-footer">
+          <!-- Persistent Bottom Equip Bar + Giant LET'S GO! Button -->
+          <div class="pb-footer">
+            <button type="button" class="pb-equip-chip" id="open-equip-btn">
+              <span class="pb-eq-icon" id="footer-wpn-icon"></span>
+              <span class="pb-eq-info">
+                <strong id="footer-wpn-name">Splattershot</strong>
+                <small id="footer-wpn-kit">Splat Bomb · Trizooka</small>
+              </span>
+              <span class="pb-eq-cta">EQUIP <kbd>L</kbd></span>
+            </button>
+
             <div class="hub-summary" id="hub-summary">Turf War · Urchin Underpass · Splattershot</div>
+
             <div class="hub-footer-actions">
-              <button type="button" id="end-match-btn" class="secondary-btn hidden">END MATCH</button>
-              <button type="button" id="play-btn" class="primary-btn">BATTLE START!</button>
+              <button type="button" id="end-match-btn" class="pb-ghost-btn hidden">END MATCH</button>
+              <button type="button" id="play-btn" class="pb-go-btn">LET'S GO!</button>
             </div>
           </div>
         </div>
@@ -285,11 +316,11 @@
             </div>
             <div class="turf-scores-row">
               <div class="score-block orange">
-                <div class="score-team" id="result-team1-name">NEON ORANGE</div>
+                <div class="score-team" id="result-team1-name">ALPHA</div>
                 <div class="score-pct" id="result-orange-pct">0.0%</div>
               </div>
               <div class="score-block blue">
-                <div class="score-team" id="result-team2-name">ELECTRIC BLUE</div>
+                <div class="score-team" id="result-team2-name">BRAVO</div>
                 <div class="score-pct" id="result-blue-pct">0.0%</div>
               </div>
             </div>
@@ -297,8 +328,8 @@
           <div class="player-stats" id="result-player-stats"></div>
           <div id="results-scoreboard" class="results-scoreboard"></div>
           <div class="results-actions">
-            <button id="change-loadout-btn" class="secondary-btn">CHANGE LOADOUT</button>
-            <button id="play-again-btn" class="primary-btn">PLAY AGAIN</button>
+            <button id="change-loadout-btn" class="secondary-btn">BACK TO ROOM</button>
+            <button id="play-again-btn" class="primary-btn">REMATCH!</button>
           </div>
         </div>
       </div>

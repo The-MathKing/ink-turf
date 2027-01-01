@@ -21,17 +21,33 @@ export type WeaponClass =
   | 'dualies'
   | 'slosher'
   | 'blaster'
-  | 'splatling';
+  | 'splatling'
+  | 'brush';
 
 export type WeaponKitId =
+  | 'splattershot_jr'
   | 'splattershot'
-  | 'splat_roller'
-  | 'splat_charger'
-  | 'splat_dualies'
-  | 'slosher'
+  | 'tentatek_splattershot'
+  | 'nzap_85'
+  | 'gal_52'
   | 'aerospray'
+  | 'jet_squelcher'
+  | 'splat_roller'
+  | 'carbon_roller'
+  | 'dynamo_roller'
+  | 'splat_charger'
+  | 'eliter_4k'
+  | 'squiffer'
+  | 'splat_dualies'
+  | 'dapple_dualies'
+  | 'slosher'
+  | 'tri_slosher'
   | 'blaster'
-  | 'heavy_splatling';
+  | 'rapid_blaster'
+  | 'heavy_splatling'
+  | 'mini_splatling'
+  | 'inkbrush'
+  | 'octobrush';
 
 export type SubWeaponId = 'splat_bomb' | 'suction_bomb' | 'burst_bomb' | 'curling_bomb';
 

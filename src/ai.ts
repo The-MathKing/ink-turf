@@ -111,7 +111,7 @@ export class BotController {
     }
 
     const wc = this.character.kit.weaponClass;
-    const maxSight = wc === 'charger' || wc === 'splatling' ? 28 : wc === 'roller' ? 13 : 19;
+    const maxSight = wc === 'charger' || wc === 'splatling' ? 28 : (wc === 'roller' || wc === 'brush') ? 13 : 19;
 
     let nearestEnemy: Character | null = null;
     let nearestEnemyDist = maxSight;
@@ -220,7 +220,7 @@ export class BotController {
       return;
     }
 
-    if (wc === 'roller') {
+    if ((wc === 'roller' || wc === 'brush')) {
       input.moveForward = dist > 5 ? 1 : 0.5;
       input.moveRight = this.strafeDir * 0.35;
       if (dist < 8.5 && this.flickCooldown <= 0) {
@@ -296,7 +296,7 @@ export class BotController {
       return;
     }
 
-    if (wc === 'roller') {
+    if ((wc === 'roller' || wc === 'brush')) {
       input.yaw = baseYaw + Math.sin(this.sweepPhase * 0.5) * 0.22;
       input.moveForward = 1;
       input.firePrimary = true;
