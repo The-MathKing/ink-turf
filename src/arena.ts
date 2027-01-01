@@ -1000,6 +1000,138 @@ export class Arena {
         rim.position.set(sx, 8.2, sz);
         this.stageGroup.add(rim);
       }
+
+      // Red aviation warning beacon atop the yellow gantry crane
+      const beacon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+      );
+      beacon.position.set(-29, 19.4, -7);
+      this.stageGroup.add(beacon);
+
+      // Horizontal industrial pipelines linking the outer oil silos
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0xd94d41, roughness: 0.42, metalness: 0.45 });
+      for (const sz of [-34, 34]) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 66, 10), pipeMat);
+        pipe.rotation.z = Math.PI * 0.5;
+        pipe.position.set(0, 6.2, sz);
+        this.stageGroup.add(pipe);
+      }
+
+      // Surrounding deep ocean sea plane stretching out beneath the offshore rig!
+      const ocean = new THREE.Mesh(
+        new THREE.PlaneGeometry(340, 340),
+        new THREE.MeshStandardMaterial({ color: 0x0d5c91, roughness: 0.24, metalness: 0.35 })
+      );
+      ocean.rotation.x = -Math.PI * 0.5;
+      ocean.position.y = -1.6;
+      this.stageGroup.add(ocean);
+
+      // Helipad painted ring marking on top of the central crane deck
+      const heliRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.1, 3.65, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf4c425, side: THREE.DoubleSide })
+      );
+      heliRing.rotation.x = -Math.PI * 0.5;
+      heliRing.position.set(0, 3.04, 0);
+      this.stageGroup.add(heliRing);
+    }
+
+    // Per-stage environmental storytelling props & distant Inkopolis skyline backdrop!
+    if (stageId !== 'saltspray_rig') {
+      // Distant Inkopolis city skyline framing the horizon outside the arena walls
+      const bldgColors = [0x6e7b94, 0x7f8ca6, 0x5c6880, 0x8f9cb5, 0x4f5a72];
+      const skylineCoords: [number, number, number, number, number][] = [
+        [-62, -58, 12, 26, 10], [-42, -62, 10, 34, 10], [-18, -64, 14, 22, 10],
+        [8, -64, 11, 38, 10], [32, -62, 13, 28, 10], [58, -56, 12, 32, 10],
+        [-62, 58, 13, 28, 10], [-36, 62, 11, 22, 10], [18, 62, 14, 30, 10],
+        [48, 58, 12, 25, 10], [-66, -14, 10, 29, 14], [-66, 22, 10, 21, 13],
+        [66, -20, 10, 27, 14], [66, 18, 10, 35, 13],
+      ];
+      skylineCoords.forEach(([bx, bz, bw, bh, bd], idx) => {
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(bw, bh, bd),
+          new THREE.MeshStandardMaterial({ color: bldgColors[idx % bldgColors.length], roughness: 0.85, metalness: 0.05 })
+        );
+        bldg.position.set(bx, bh * 0.5 - 0.5, bz);
+        this.stageGroup.add(bldg);
+      });
+    }
+
+    if (stageId === 'urchin_underpass') {
+      // Green overhead highway exit signs mounted onto the concrete viaduct
+      const signGreen = new THREE.MeshBasicMaterial({ color: 0x1f8a55 });
+      for (const sx of [-12, 12]) {
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.1, 0.3), signGreen);
+        sign.position.set(sx, 15.8, 4.9);
+        this.stageGroup.add(sign);
+        const signN = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.1, 0.3), signGreen);
+        signN.position.set(sx, 15.8, -4.9);
+        this.stageGroup.add(signN);
+      }
+      // Trim outer park hedge rows along west/east walls
+      for (const hx of [-38.2, 38.2]) {
+        for (const hz of [-22, -8, 8, 22]) {
+          const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 6.2), leafDarkMat);
+          hedge.position.set(hx, 0.75, hz);
+          this.stageGroup.add(hedge);
+        }
+      }
+    } else if (stageId === 'moray_towers') {
+      // Towering illuminated stairwell elevator shafts beside both spawn towers
+      const glassShaft = new THREE.MeshStandardMaterial({ color: 0x67b8de, roughness: 0.2, metalness: 0.5, transparent: true, opacity: 0.75 });
+      for (const [ex, ez] of [[-22, 38], [22, -38]]) {
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(5.5, 22, 5.5), glassShaft);
+        shaft.position.set(ex, 11, ez);
+        this.stageGroup.add(shaft);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(6.2, 1.4, 6.2), hazardYellowMat);
+        cap.position.set(ex, 22.5, ez);
+        this.stageGroup.add(cap);
+      }
+    } else if (stageId === 'walleye_warehouse') {
+      // Hanging industrial pendant floodlights under the roof trusses
+      const lampBulb = new THREE.MeshBasicMaterial({ color: 0xfff4c2 });
+      for (const tz of [-20, 0, 20]) {
+        for (const lx of [-18, 0, 18]) {
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), steelMat);
+          cord.position.set(lx, 13.4, tz);
+          this.stageGroup.add(cord);
+          const shade = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.55, 10), steelMat);
+          shade.position.set(lx, 12.1, tz);
+          this.stageGroup.add(shade);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), lampBulb);
+          bulb.position.set(lx, 11.82, tz);
+          this.stageGroup.add(bulb);
+        }
+      }
+      // Port container stacks outside east/west walls
+      const stackColors = [0x199ca8, 0xd94d41, 0xf4c425, 0x3b6ea5];
+      for (let i = 0; i < 4; i++) {
+        const m = new THREE.MeshStandardMaterial({ color: stackColors[i], roughness: 0.6, metalness: 0.25 });
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(4.5, 4.2, 11), m);
+        cw.position.set(-45, 2.1 + (i % 2) * 4.2, -18 + i * 12);
+        this.stageGroup.add(cw);
+        const ce = new THREE.Mesh(new THREE.BoxGeometry(4.5, 4.2, 11), m);
+        ce.position.set(45, 2.1 + ((i + 1) % 2) * 4.2, -18 + i * 12);
+        this.stageGroup.add(ce);
+      }
+    } else if (stageId === 'blackbelly_skatepark') {
+      // Vibrant skatepark mural accent stripes along outer perimeter walls
+      const muralColors = [0xff4d7d, 0x37d4ff, 0xffe44d, 0x45f2b3];
+      for (let i = 0; i < 4; i++) {
+        const panelW = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 3.4, 12),
+          new THREE.MeshBasicMaterial({ color: muralColors[i] })
+        );
+        panelW.position.set(-39.7, 2.7, -22 + i * 14.5);
+        this.stageGroup.add(panelW);
+        const panelE = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 3.4, 12),
+          new THREE.MeshBasicMaterial({ color: muralColors[(i + 2) % 4] })
+        );
+        panelE.position.set(39.7, 2.7, -22 + i * 14.5);
+        this.stageGroup.add(panelE);
+      }
     }
 
     // Spawn platforms
