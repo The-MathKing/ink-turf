@@ -987,10 +987,11 @@ export class Game {
 
   private updateKitHudLine(): void {
     if (!this.player) return;
-    this.inMatchMenu = false;
-    this.updateKitHudLine();
-    this.rankedHudEl.classList.toggle('hidden', this.loadout.modeId === 'turf_war');
-    this.rhModeLabelEl.textContent = GAME_MODES[this.loadout.modeId].shortName;
+    const kit = this.player.kit;
+    const sub = SUB_WEAPONS[kit.subId];
+    this.hudKitLineEl.textContent = `${kit.name} · ${sub.name}`;
+    const effCost = Math.min(100, Math.round(sub.inkCost * this.player.gearMods.subInkCostMult));
+    this.inkBombLineEl.style.left = `${effCost}%`;
   }
 
   private notifyProfileChanged(): void {
@@ -1243,6 +1244,9 @@ export class Game {
       this.selectModeTab('solo');
     }
     this.phase = 'start';
+    this.inMatchMenu = false;
+    this.playBtn.disabled = this.net.mode === 'client';
+    this.playBtn.textContent = this.net.mode === 'client' ? 'WAITING FOR HOST...' : 'BATTLE START!';
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.audio.playSwimLoopUpdate(false, 0);
     this.hudEl.classList.add('hidden');
