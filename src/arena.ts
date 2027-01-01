@@ -675,103 +675,282 @@ export class Arena {
   }
 
   private buildStage(stageId: StageId): void {
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x2f3648, roughness: 0.55, metalness: 0.45 });
+    const concreteDecorMat = new THREE.MeshStandardMaterial({ color: 0x8d97aa, roughness: 0.85, metalness: 0.05 });
+    const hazardYellowMat = new THREE.MeshStandardMaterial({ color: 0xf4c425, roughness: 0.45, metalness: 0.1 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.9 });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x2f8e48, roughness: 0.78 });
+    const leafBrightMat = new THREE.MeshStandardMaterial({ color: 0x4db85c, roughness: 0.72 });
+
+    // Reusable low-cost Splatoon prop: stylized courtyard tree (iconic Urchin Underpass landmark)
+    const addTree = (x: number, y: number, z: number, scale = 1): void => {
+      const grp = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.38 * scale, 0.52 * scale, 3.8 * scale, 10), trunkMat);
+      trunk.position.y = 1.9 * scale;
+      trunk.castShadow = true;
+      grp.add(trunk);
+
+      const canopy1 = new THREE.Mesh(new THREE.SphereGeometry(2.1 * scale, 12, 10), leafDarkMat);
+      canopy1.position.set(0, 4.4 * scale, 0);
+      canopy1.scale.set(1.15, 0.82, 1.15);
+      canopy1.castShadow = true;
+      grp.add(canopy1);
+
+      const canopy2 = new THREE.Mesh(new THREE.SphereGeometry(1.55 * scale, 10, 8), leafBrightMat);
+      canopy2.position.set(0.65 * scale, 5.1 * scale, -0.4 * scale);
+      canopy2.scale.set(1.05, 0.8, 1.05);
+      grp.add(canopy2);
+
+      const canopy3 = new THREE.Mesh(new THREE.SphereGeometry(1.35 * scale, 10, 8), leafBrightMat);
+      canopy3.position.set(-0.75 * scale, 4.8 * scale, 0.55 * scale);
+      canopy3.scale.set(1.0, 0.78, 1.0);
+      grp.add(canopy3);
+
+      grp.position.set(x, y, z);
+      this.stageGroup.add(grp);
+    };
+
+    // Reusable low-cost Splatoon prop: industrial safety bollard stripe
+    const addBollard = (x: number, y: number, z: number): void => {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.9, 8), hazardYellowMat);
+      b.position.set(x, y + 0.45, z);
+      this.stageGroup.add(b);
+    };
+
     if (stageId === 'urchin_underpass') {
-      // Iconic symmetrical underpass: raised spawn decks, twin flank alleys, courtyard bridges
-      this.addPaintableBox('u-spawn-s', 0, 31, 18, 1.8, 8);
-      this.addRamp('u-sramp-s', -4, 4, 21, 27, 0, 1.8, '+z');
-      this.addPaintableBox('u-spawn-n', 0, -31, 18, 1.8, 8);
-      this.addRamp('u-sramp-n', -4, 4, -27, -21, 0, 1.8, '-z');
+      // === URCHIN UNDERPASS (Inkipedia-faithful layout) ===
+      // Elevated spawn decks with wide central ramps into the lowered plaza
+      this.addPaintableBox('u-spawn-s', 0, 31, 22, 2.0, 9);
+      this.addRamp('u-sramp-s', -4.5, 4.5, 20.5, 26.5, 0, 2.0, '+z');
+      this.addPaintableBox('u-spawn-n', 0, -31, 22, 2.0, 9);
+      this.addRamp('u-sramp-n', -4.5, 4.5, -26.5, -20.5, 0, 2.0, '-z');
 
-      this.addPaintableBox('u-wall-w1', -18, 0, 2.4, 3.6, 20);
-      this.addPaintableBox('u-wall-e1', 18, 0, 2.4, 3.6, 20);
-      this.addPaintableBox('u-alley-sw', -29, 14, 7, 2.8, 8);
-      this.addPaintableBox('u-alley-se', 29, 14, 7, 2.8, 8);
-      this.addPaintableBox('u-alley-nw', -29, -14, 7, 2.8, 8);
-      this.addPaintableBox('u-alley-ne', 29, -14, 7, 2.8, 8);
+      // Raised L-shaped inner side decks & outer winding alley walls
+      this.addPaintableBox('u-wall-w1', -18.5, 0, 2.8, 3.8, 22);
+      this.addPaintableBox('u-wall-e1', 18.5, 0, 2.8, 3.8, 22);
+      this.addPaintableBox('u-alley-sw', -30, 15, 8.5, 2.8, 9);
+      this.addPaintableBox('u-alley-se', 30, 15, 8.5, 2.8, 9);
+      this.addPaintableBox('u-alley-nw', -30, -15, 8.5, 2.8, 9);
+      this.addPaintableBox('u-alley-ne', 30, -15, 8.5, 2.8, 9);
+      this.addRamp('u-aramp-sw', -33, -27, 6.5, 10.5, 0, 2.8, '+z');
+      this.addRamp('u-aramp-ne', 27, 33, -10.5, -6.5, 0, 2.8, '-z');
 
-      this.addPaintableBox('u-bridge-w', -10.5, 0, 4.5, 2.6, 11);
-      this.addPaintableBox('u-bridge-e', 10.5, 0, 4.5, 2.6, 11);
-      this.addGrate('u-grate-w', -16.8, -12.8, -2.5, 2.5, 2.6);
-      this.addGrate('u-grate-e', 12.8, 16.8, -2.5, 2.5, 2.6);
+      // Courtyard elevated side bridges + metal grates connecting inner walls
+      this.addPaintableBox('u-bridge-w', -10.8, 0, 4.8, 2.6, 12);
+      this.addPaintableBox('u-bridge-e', 10.8, 0, 4.8, 2.6, 12);
+      this.addGrate('u-grate-w', -17.1, -13.2, -2.5, 2.5, 2.6);
+      this.addGrate('u-grate-e', 13.2, 17.1, -2.5, 2.5, 2.6);
 
-      this.addPaintableBox('u-mid-s', 0, 14, 6.5, 2.0, 2.8);
-      this.addPaintableBox('u-mid-n', 0, -14, 6.5, 2.0, 2.8);
-      this.addPaintableBox('u-planter-sw', -10, 18, 4.5, 2.2, 4.5);
-      this.addPaintableBox('u-planter-se', 10, 18, 4.5, 2.2, 4.5);
-      this.addPaintableBox('u-planter-nw', -10, -18, 4.5, 2.2, 4.5);
-      this.addPaintableBox('u-planter-ne', 10, -18, 4.5, 2.2, 4.5);
+      // Iconic Urchin Underpass twin planter boxes + LUSH TREES flanking central plaza!
+      this.addPaintableBox('u-planter-sw', -10.5, 18.5, 4.6, 2.1, 4.6);
+      this.addPaintableBox('u-planter-se', 10.5, 18.5, 4.6, 2.1, 4.6);
+      this.addPaintableBox('u-planter-nw', -10.5, -18.5, 4.6, 2.1, 4.6);
+      this.addPaintableBox('u-planter-ne', 10.5, -18.5, 4.6, 2.1, 4.6);
+      addTree(-10.5, 2.1, 18.5, 1.05);
+      addTree(10.5, 2.1, -18.5, 1.05);
+      addTree(10.5, 2.1, 18.5, 0.88);
+      addTree(-10.5, 2.1, -18.5, 0.88);
+
+      // Central choke cover blocks
+      this.addPaintableBox('u-mid-s', 0, 12.5, 6.8, 1.9, 2.6);
+      this.addPaintableBox('u-mid-n', 0, -12.5, 6.8, 1.9, 2.6);
+
+      // Iconic overhead concrete highway overpass viaduct spanning east-west!
+      const overpassDeck = new THREE.Mesh(new THREE.BoxGeometry(86, 1.6, 9.5), concreteDecorMat);
+      overpassDeck.position.set(0, 14.5, 0);
+      this.stageGroup.add(overpassDeck);
+      const overpassRailMat = new THREE.MeshStandardMaterial({ color: 0x5d677a, roughness: 0.7 });
+      for (const rz of [-4.5, 4.5]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(86, 1.1, 0.5), overpassRailMat);
+        rail.position.set(0, 15.8, rz);
+        this.stageGroup.add(rail);
+      }
+      for (const px of [-24, 24]) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 14.5, 3.2), concreteDecorMat);
+        pillar.position.set(px, 7.25, 0);
+        pillar.receiveShadow = true;
+        this.stageGroup.add(pillar);
+      }
+      // Subtle yellow road center stripe under the overpass
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(84, 0.08, 0.45), hazardYellowMat);
+      stripe.position.set(0, 13.68, 0);
+      this.stageGroup.add(stripe);
     } else if (stageId === 'moray_towers') {
-      // Dramatic 3-tier vertical drop terraces into central pit!
-      this.addPaintableBox('m-t3-s', 0, 32, 26, 4.2, 10);
-      this.addPaintableBox('m-t3-n', 0, -32, 26, 4.2, 10);
+      // === MORAY TOWERS (Inkipedia-faithful vertical switchback parking garage!) ===
+      // Opposing high spawn towers (Level 3)
+      this.addPaintableBox('m-t3-s', 0, 32, 30, 5.2, 10);
+      this.addPaintableBox('m-t3-n', 0, -32, 30, 5.2, 10);
 
-      this.addPaintableBox('m-t2-s', -10, 21, 22, 3.0, 8);
-      this.addRamp('m-r32-s', 1, 9, 21, 27, 3.0, 4.2, '+z');
-      this.addPaintableBox('m-t2-n', 10, -21, 22, 3.0, 8);
-      this.addRamp('m-r32-n', -9, -1, -27, -21, 3.0, 4.2, '-z');
+      // Switchback Tier 2 decks + long descending zigzag ramps
+      this.addPaintableBox('m-t2-s', -12, 22, 24, 3.4, 8);
+      this.addRamp('m-r32-s', 0, 11, 22, 27, 3.4, 5.2, '+z');
+      this.addPaintableBox('m-t2-n', 12, -22, 24, 3.4, 8);
+      this.addRamp('m-r32-n', -11, 0, -27, -22, 3.4, 5.2, '-z');
 
-      this.addPaintableBox('m-t1-s', 10, 12.5, 18, 1.8, 6.5);
-      this.addRamp('m-r21-s', -10, -2, 12, 17, 1.8, 3.0, '+z');
-      this.addPaintableBox('m-t1-n', -10, -12.5, 18, 1.8, 6.5);
-      this.addRamp('m-r21-n', 2, 10, -17, -12, 1.8, 3.0, '-z');
+      // Switchback Tier 1 decks + second descending zigzag ramps into central pit
+      this.addPaintableBox('m-t1-s', 12, 12.5, 22, 1.8, 7);
+      this.addRamp('m-r21-s', -11, -1, 12.5, 18, 1.8, 3.4, '+z');
+      this.addPaintableBox('m-t1-n', -12, -12.5, 22, 1.8, 7);
+      this.addRamp('m-r21-n', 1, 11, -18, -12.5, 1.8, 3.4, '-z');
 
-      this.addPaintableBox('m-mid-pillar', 0, 0, 6.5, 3.8, 6.5);
-      this.addPaintableBox('m-snipe-w', -27, 0, 8, 3.6, 16);
-      this.addPaintableBox('m-snipe-e', 27, 0, 8, 3.6, 16);
-      this.addGrate('m-grate-w', -23, -11, -1.8, 1.8, 3.4);
-      this.addGrate('m-grate-e', 11, 23, -1.8, 1.8, 3.4);
+      // Ground-level ramps connecting Tier 1 down into the central chasm floor
+      this.addRamp('m-r10-s', 12, 21, 5.5, 9.2, 0, 1.8, '+z');
+      this.addRamp('m-r10-n', -21, -12, -9.2, -5.5, 0, 1.8, '-z');
+
+      // Iconic central chasm pillar + high opposing Charger snipe perches & metal grates
+      this.addPaintableBox('m-mid-pillar', 0, 0, 7, 4.2, 7);
+      this.addPaintableBox('m-snipe-w', -28, 0, 9, 4.2, 18);
+      this.addPaintableBox('m-snipe-e', 28, 0, 9, 4.2, 18);
+      this.addGrate('m-grate-w', -23.5, -10.5, -2.0, 2.0, 3.8);
+      this.addGrate('m-grate-e', 10.5, 23.5, -2.0, 2.0, 3.8);
+
+      // Towering parking-garage facade columns behind each tower + yellow safety bollards
+      for (const tz of [38, -38]) {
+        for (const tx of [-28, -14, 0, 14, 28]) {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(1.6, 18, 1.6), concreteDecorMat);
+          col.position.set(tx, 9, tz);
+          this.stageGroup.add(col);
+        }
+        const deckLip = new THREE.Mesh(new THREE.BoxGeometry(62, 1.2, 2.2), hazardYellowMat);
+        deckLip.position.set(0, 11.5, tz);
+        this.stageGroup.add(deckLip);
+      }
+      addBollard(-13, 5.2, 27.6);
+      addBollard(13, 5.2, -27.6);
+      addBollard(-22, 3.4, 18.4);
+      addBollard(22, 3.4, -18.4);
     } else if (stageId === 'walleye_warehouse') {
-      // Shipping container lanes, mid stacks & overhead grates
-      this.addPaintableBox('w-cont-sw1', -14, 15, 6, 2.8, 11);
-      this.addPaintableBox('w-cont-se1', 14, 15, 6, 2.8, 11);
-      this.addPaintableBox('w-cont-nw1', -14, -15, 6, 2.8, 11);
-      this.addPaintableBox('w-cont-ne1', 14, -15, 6, 2.8, 11);
+      // === WALLEYE WAREHOUSE (Inkipedia-faithful indoor shipping warehouse!) ===
+      // Raised spawn drop decks with wide approach ramps
+      this.addPaintableBox('w-spawn-s', 0, 32, 22, 1.6, 7);
+      this.addRamp('w-sramp-s', -4.5, 4.5, 23.5, 28.5, 0, 1.6, '+z');
+      this.addPaintableBox('w-spawn-n', 0, -32, 22, 1.6, 7);
+      this.addRamp('w-sramp-n', -4.5, 4.5, -28.5, -23.5, 0, 1.6, '-z');
 
-      this.addPaintableBox('w-cont-w', -28, 0, 6.5, 3.0, 22);
-      this.addPaintableBox('w-cont-e', 28, 0, 6.5, 3.0, 22);
+      // Central U-shaped crate stack dividing the wide square battlefield
+      this.addPaintableBox('w-mid-w', -8.8, 0, 4.8, 2.5, 8.5);
+      this.addPaintableBox('w-mid-e', 8.8, 0, 4.8, 2.5, 8.5);
+      this.addGrate('w-grate-mid', -6.4, 6.4, -2.1, 2.1, 2.5);
 
-      this.addPaintableBox('w-mid-w', -8.5, 0, 4.5, 2.2, 7.5);
-      this.addPaintableBox('w-mid-e', 8.5, 0, 4.5, 2.2, 7.5);
-      this.addGrate('w-grate-mid', -6.25, 6.25, -2.0, 2.0, 2.2);
+      // Symmetrical shipping container lanes creating direct + outer flank alleys
+      this.addPaintableBox('w-cont-sw1', -14.5, 16, 6.2, 2.8, 12);
+      this.addPaintableBox('w-cont-se1', 14.5, 16, 6.2, 2.8, 12);
+      this.addPaintableBox('w-cont-nw1', -14.5, -16, 6.2, 2.8, 12);
+      this.addPaintableBox('w-cont-ne1', 14.5, -16, 6.2, 2.8, 12);
 
-      this.addPaintableBox('w-box-s', 0, 24, 9, 2.0, 3);
-      this.addPaintableBox('w-box-n', 0, -24, 9, 2.0, 3);
-      this.addRamp('w-ramp-sw', -25, -19, 10, 17, 0, 2.8, '+x');
-      this.addRamp('w-ramp-ne', 19, 25, -17, -10, 0, 2.8, '-x');
+      // Outer corridor perimeter containers (roller & sneaky flank routes!)
+      this.addPaintableBox('w-cont-w', -28.5, 0, 6.8, 3.2, 24);
+      this.addPaintableBox('w-cont-e', 28.5, 0, 6.8, 3.2, 24);
+      this.addRamp('w-ramp-sw', -25, -18.5, 10, 17, 0, 2.8, '+x');
+      this.addRamp('w-ramp-ne', 18.5, 25, -17, -10, 0, 2.8, '-x');
+
+      // Side sniper/harassment crates
+      this.addPaintableBox('w-box-s', 0, 23, 8.8, 1.9, 2.8);
+      this.addPaintableBox('w-box-n', 0, -23, 8.8, 1.9, 2.8);
+
+      // Industrial warehouse container accent caps (teal / coral / amber industrial markings)
+      const cTeal = new THREE.MeshStandardMaterial({ color: 0x199ca8, roughness: 0.5, metalness: 0.25 });
+      const cCoral = new THREE.MeshStandardMaterial({ color: 0xd94d41, roughness: 0.5, metalness: 0.25 });
+      const addContainerStripe = (x: number, y: number, z: number, sx: number, sz: number, mat: THREE.Material): void => {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.14, 0.28, sz + 0.14), mat);
+        cap.position.set(x, y, z);
+        this.stageGroup.add(cap);
+      };
+      addContainerStripe(-14.5, 2.86, 16, 6.2, 12, cTeal);
+      addContainerStripe(14.5, 2.86, -16, 6.2, 12, cTeal);
+      addContainerStripe(14.5, 2.86, 16, 6.2, 12, cCoral);
+      addContainerStripe(-14.5, 2.86, -16, 6.2, 12, cCoral);
+      // Overhead steel warehouse roof trusses framing the indoor feel
+      for (const tz of [-20, 0, 20]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(82, 0.65, 0.65), steelMat);
+        beam.position.set(0, 14.5, tz);
+        this.stageGroup.add(beam);
+      }
     } else if (stageId === 'blackbelly_skatepark') {
-      // Iconic central spire tower with 4 radial skate ramps!
-      this.addPaintableBox('b-spire', 0, 0, 9.5, 3.8, 9.5);
-      this.addRamp('b-ramp-s', -3.2, 3.2, 4.75, 12.2, 0, 3.8, '-z');
-      this.addRamp('b-ramp-n', -3.2, 3.2, -12.2, -4.75, 0, 3.8, '+z');
-      this.addRamp('b-ramp-w', -12.2, -4.75, -3.2, 3.2, 0, 3.8, '+x');
-      this.addRamp('b-ramp-e', 4.75, 12.2, -3.2, 3.2, 0, 3.8, '-x');
+      // === BLACKBELLY SKATEPARK (Inkipedia-faithful central spire & skate bowls!) ===
+      // Iconic tall central spire tower with 4 radial inkable skate ramps
+      this.addPaintableBox('b-spire', 0, 0, 9.8, 4.0, 9.8);
+      this.addRamp('b-ramp-s', -3.4, 3.4, 4.9, 13.0, 0, 4.0, '-z');
+      this.addRamp('b-ramp-n', -3.4, 3.4, -13.0, -4.9, 0, 4.0, '+z');
+      this.addRamp('b-ramp-w', -13.0, -4.9, -3.4, 3.4, 0, 4.0, '+x');
+      this.addRamp('b-ramp-e', 4.9, 13.0, -3.4, 3.4, 0, 4.0, '-x');
 
-      this.addPaintableBox('b-deck-w', -26, 0, 9, 2.6, 22);
-      this.addPaintableBox('b-deck-e', 26, 0, 9, 2.6, 22);
+      // Flanking skatepark half-pipe decks with banked inkable ramps down into side bowls!
+      this.addPaintableBox('b-deck-w', -27, 0, 9.5, 2.8, 24);
+      this.addPaintableBox('b-deck-e', 27, 0, 9.5, 2.8, 24);
+      this.addRamp('b-bowl-w', -22.25, -16.5, -9, 9, 0, 2.8, '-x');
+      this.addRamp('b-bowl-e', 16.5, 22.25, -9, 9, 0, 2.8, '+x');
 
-      this.addPaintableBox('b-ledge-sw', -14, 18, 8, 2.0, 3.6);
-      this.addPaintableBox('b-ledge-se', 14, 18, 8, 2.0, 3.6);
-      this.addPaintableBox('b-ledge-nw', -14, -18, 8, 2.0, 3.6);
-      this.addPaintableBox('b-ledge-ne', 14, -18, 8, 2.0, 3.6);
-      this.addPaintableBox('b-guard-s', 0, 24.5, 8.5, 1.9, 2.5);
-      this.addPaintableBox('b-guard-n', 0, -24.5, 8.5, 1.9, 2.5);
+      // Corner sniper ledges & banked quarter-pipe ledges
+      this.addPaintableBox('b-ledge-sw', -15, 19, 8.5, 2.0, 3.8);
+      this.addPaintableBox('b-ledge-se', 15, 19, 8.5, 2.0, 3.8);
+      this.addPaintableBox('b-ledge-nw', -15, -19, 8.5, 2.0, 3.8);
+      this.addPaintableBox('b-ledge-ne', 15, -19, 8.5, 2.0, 3.8);
+      this.addPaintableBox('b-guard-s', 0, 25, 9, 1.9, 2.6);
+      this.addPaintableBox('b-guard-n', 0, -25, 9, 1.9, 2.6);
+
+      // Skatepark steel coping rails on the decks + colorful skate park palms/trees outside
+      for (const rx of [-22.2, 22.2]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 24, 8), steelMat);
+        rail.rotation.x = Math.PI * 0.5;
+        rail.position.set(rx, 2.9, 0);
+        this.stageGroup.add(rail);
+      }
+      addTree(-35, 0, -22, 1.15);
+      addTree(35, 0, 22, 1.15);
+      addTree(-35, 0, 22, 0.95);
+      addTree(35, 0, -22, 0.95);
+      // Iconic bright accent ring around top rim of the central skate tower
+      const spireCap = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.25, 10.0), hazardYellowMat);
+      spireCap.position.set(0, 3.92, 0);
+      this.stageGroup.add(spireCap);
     } else {
-      // 'saltspray_rig' — Industrial oil-rig crane deck + steel catwalks
-      this.addPaintableBox('s-crane-mid', 0, 0, 11, 3.0, 11);
-      this.addRamp('s-ramp-s', -3.5, 3.5, 5.5, 13.0, 0, 3.0, '-z');
-      this.addRamp('s-ramp-n', -3.5, 3.5, -13.0, -5.5, 0, 3.0, '+z');
+      // === SALTSPRAY RIG (Inkipedia-faithful industrial oil rig + crane + catwalks!) ===
+      // Central heavy rig deck & twin ramp approaches
+      this.addPaintableBox('s-crane-mid', 0, 0, 12, 3.0, 12);
+      this.addRamp('s-ramp-s', -3.8, 3.8, 6.0, 14.0, 0, 3.0, '-z');
+      this.addRamp('s-ramp-n', -3.8, 3.8, -14.0, -6.0, 0, 3.0, '+z');
 
-      this.addPaintableBox('s-rig-w', -27, 0, 10, 3.0, 18);
-      this.addPaintableBox('s-rig-e', 27, 0, 10, 3.0, 18);
-      this.addGrate('s-cat-w', -22, -5.5, -2.2, 2.2, 3.0);
-      this.addGrate('s-cat-e', 5.5, 22, -2.2, 2.2, 3.0);
+      // High side rig decks connected by long industrial steel grate catwalks
+      this.addPaintableBox('s-rig-w', -27.5, 0, 10.5, 3.0, 20);
+      this.addPaintableBox('s-rig-e', 27.5, 0, 10.5, 3.0, 20);
+      this.addGrate('s-cat-w', -22.2, -6.0, -2.4, 2.4, 3.0);
+      this.addGrate('s-cat-e', 6.0, 22.2, -2.4, 2.4, 3.0);
 
-      this.addPaintableBox('s-bunker-sw', -16, 17, 7, 2.5, 4);
-      this.addPaintableBox('s-bunker-se', 16, 17, 7, 2.5, 4);
-      this.addPaintableBox('s-bunker-nw', -16, -17, 7, 2.5, 4);
-      this.addPaintableBox('s-bunker-ne', 16, -17, 7, 2.5, 4);
-      this.addPaintableBox('s-wall-s', 0, 24, 12, 2.0, 2.4);
-      this.addPaintableBox('s-wall-n', 0, -24, 12, 2.0, 2.4);
+      // North Warehouse raised fortress + southern low combat bunkers
+      this.addPaintableBox('s-north-wh', 0, -25, 22, 2.6, 7);
+      this.addRamp('s-nwh-r', -4.5, 4.5, -21.5, -16.5, 0, 2.6, '-z');
+      this.addPaintableBox('s-bunker-sw', -16, 17, 7.5, 2.5, 4.2);
+      this.addPaintableBox('s-bunker-se', 16, 17, 7.5, 2.5, 4.2);
+      this.addPaintableBox('s-bunker-nw', -16, -17, 7.5, 2.5, 4.2);
+      this.addPaintableBox('s-bunker-ne', 16, -17, 7.5, 2.5, 4.2);
+      this.addPaintableBox('s-wall-s', 0, 24, 12, 2.0, 2.5);
+
+      // Iconic Saltspray Rig towering yellow gantry crane & industrial oil tanks!
+      const craneMast = new THREE.Mesh(new THREE.BoxGeometry(1.4, 16, 1.4), hazardYellowMat);
+      craneMast.position.set(-29, 11, -7);
+      this.stageGroup.add(craneMast);
+      const craneBoom = new THREE.Mesh(new THREE.BoxGeometry(28, 1.0, 1.2), hazardYellowMat);
+      craneBoom.position.set(-16, 18.5, -7);
+      this.stageGroup.add(craneBoom);
+      const craneCable = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 8.5, 6), steelMat);
+      craneCable.position.set(-6, 14.2, -7);
+      this.stageGroup.add(craneCable);
+      const craneHookBlock = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 1.5), steelMat);
+      craneHookBlock.position.set(-6, 9.8, -7);
+      this.stageGroup.add(craneHookBlock);
+
+      // Oil storage silos outside corners
+      const siloMat = new THREE.MeshStandardMaterial({ color: 0xbac4d4, roughness: 0.4, metalness: 0.5 });
+      for (const [sx, sz] of [[-35, -34], [35, -34], [-35, 34], [35, 34]]) {
+        const silo = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 9.5, 16), siloMat);
+        silo.position.set(sx, 4.75, sz);
+        this.stageGroup.add(silo);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(3.22, 0.16, 8, 16), hazardYellowMat);
+        rim.rotation.x = Math.PI * 0.5;
+        rim.position.set(sx, 8.2, sz);
+        this.stageGroup.add(rim);
+      }
     }
 
     // Spawn platforms
