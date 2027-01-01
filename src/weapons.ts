@@ -151,13 +151,13 @@ export class WeaponSystem {
   constructor(scene: THREE.Scene) {
     this.scene = scene;
 
-    this.projectileGeo = new THREE.SphereGeometry(0.16, 8, 6);
-    this.trizookaOrbGeo = new THREE.SphereGeometry(0.24, 9, 7);
+    this.projectileGeo = new THREE.SphereGeometry(0.17, 16, 12);
+    this.trizookaOrbGeo = new THREE.SphereGeometry(0.25, 16, 12);
     this.splatBombGeo = new THREE.TetrahedronGeometry(0.28, 0);
     this.suctionBombGeo = new THREE.CylinderGeometry(0.16, 0.24, 0.36, 8);
     this.burstBombGeo = new THREE.SphereGeometry(0.2, 8, 6);
     this.curlingBombGeo = new THREE.CylinderGeometry(0.32, 0.34, 0.22, 10);
-    this.particleGeo = new THREE.SphereGeometry(0.09, 6, 5);
+    this.particleGeo = new THREE.SphereGeometry(0.09, 10, 8);
 
     this.teamBlobMaterials = {
       0: this.createInkMaterial(0),
@@ -176,13 +176,16 @@ export class WeaponSystem {
 
   private createInkMaterial(team: TeamId): THREE.MeshStandardMaterial {
     const color = new THREE.Color(TEAM_COLORS[team].hex);
-    return new THREE.MeshStandardMaterial({
+    return new THREE.MeshPhysicalMaterial({
       color,
       emissive: color,
-      emissiveIntensity: 0.45,
-      roughness: 0.2,
-      metalness: 0.05,
-    });
+      emissiveIntensity: 0.35,
+      roughness: 0.06,
+      metalness: 0.02,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.4,
+    }) as unknown as THREE.MeshStandardMaterial;
   }
 
   spawnPrimaryShot(owner: Character, origin: THREE.Vector3, dir: THREE.Vector3): void {
@@ -523,7 +526,7 @@ export class WeaponSystem {
     const col = new THREE.Color(TEAM_COLORS[owner.team].hex);
     const pylon = new THREE.Mesh(
       new THREE.CylinderGeometry(0.28, 0.42, 2.1, 8),
-      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, flatShading: false })
     );
     pylon.position.y = 1.05;
     group.add(pylon);
@@ -570,7 +573,7 @@ export class WeaponSystem {
       emissiveIntensity: 0.35,
       transparent: true,
       opacity: 0.88,
-      flatShading: true,
+      flatShading: false,
     });
     const puffGeo = new THREE.DodecahedronGeometry(1.5, 0);
     const offsets: [number, number, number, number][] = [
@@ -697,7 +700,7 @@ export class WeaponSystem {
       emissiveIntensity: 0.5,
       roughness: 0.22,
       metalness: 0.12,
-      flatShading: true,
+      flatShading: false,
     });
 
     const geo =

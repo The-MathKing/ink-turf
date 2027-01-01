@@ -205,6 +205,13 @@ export class Character implements CombatantInfo {
     this.meshGroup.position.copy(this.position);
 
     this.buildCharacterMesh();
+    const shadowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.62, 20),
+      new THREE.MeshBasicMaterial({ color: 0x0b1020, transparent: true, opacity: 0.28, depthWrite: false })
+    );
+    shadowDisc.rotation.x = -Math.PI * 0.5;
+    shadowDisc.position.y = 0.03;
+    this.meshGroup.add(shadowDisc);
     this.rebuildWeaponMesh();
 
     if (options.scene) {
@@ -282,21 +289,21 @@ export class Character implements CombatantInfo {
         color: teamColor,
         emissive: teamColor,
         emissiveIntensity: 0.22,
-        roughness: 0.35,
-        metalness: 0.08,
-        flatShading: true,
+        roughness: 0.12,
+        metalness: 0.04,
+        flatShading: false,
       })
     );
     this.teamColorMats.push(teamMat);
 
     const darkSuitMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({ color: 0x222633, roughness: 0.6, metalness: 0.1, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x222633, roughness: 0.6, metalness: 0.1, flatShading: false })
     );
     const shirtMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({ color: 0xf4f6fb, roughness: 0.5, metalness: 0.05, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0xf4f6fb, roughness: 0.5, metalness: 0.05, flatShading: false })
     );
     const skinMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({ color: 0xffd5b8, roughness: 0.55, metalness: 0.02, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0xffd5b8, roughness: 0.55, metalness: 0.02, flatShading: false })
     );
     const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
     const pupilMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.1 });
@@ -305,7 +312,7 @@ export class Character implements CombatantInfo {
     this.humanoidGroup = new THREE.Group();
     this.meshGroup.add(this.humanoidGroup);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.58, 8), shirtMat);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.58, 18), shirtMat);
     torso.position.set(0, 0.88, 0);
     torso.castShadow = true;
     this.humanoidGroup.add(torso);
@@ -314,18 +321,18 @@ export class Character implements CombatantInfo {
     collar.position.set(0, 1.08, 0);
     this.humanoidGroup.add(collar);
 
-    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.24, 8), darkSuitMat);
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.24, 18), darkSuitMat);
     pelvis.position.set(0, 0.52, 0);
     pelvis.castShadow = true;
     this.humanoidGroup.add(pelvis);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), skinMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), skinMat);
     head.position.set(0, 1.42, 0);
     head.castShadow = true;
     this.humanoidGroup.add(head);
 
     const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.285, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      new THREE.SphereGeometry(0.285, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
       teamMat
     );
     hairCap.position.set(0, 1.45, 0.02);
@@ -477,12 +484,12 @@ export class Character implements CombatantInfo {
         emissive: teamColor,
         emissiveIntensity: 0.45,
         roughness: 0.25,
-        flatShading: true,
+        flatShading: false,
       })
     );
     this.teamColorMats.push(squidMat);
 
-    const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.82, 6), squidMat);
+    const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.82, 16), squidMat);
     mantle.rotation.x = -Math.PI * 0.5;
     mantle.scale.set(1.0, 1.0, 0.48);
     mantle.position.set(0, 0.18, -0.05);
@@ -557,7 +564,7 @@ export class Character implements CombatantInfo {
     // Trizooka shoulder launcher
     this.trizookaMesh = new THREE.Group();
     this.trizookaMesh.position.set(0.18, 1.38, -0.15);
-    const zookaMat = new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.35, metalness: 0.4, flatShading: true });
+    const zookaMat = new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.35, metalness: 0.4, flatShading: false });
     this.trizookaMesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.85), zookaMat));
     for (const dx of [-0.07, 0.07]) {
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.95, 8), teamMat);
@@ -582,7 +589,7 @@ export class Character implements CombatantInfo {
 
     // Golden Rainmaker Fish-Bazooka held mesh (shown when carrying Rainmaker)
     this.rainmakerMesh = new THREE.Group();
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd000, emissive: 0xffa800, emissiveIntensity: 0.55, metalness: 0.65, roughness: 0.22, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd000, emissive: 0xffa800, emissiveIntensity: 0.55, metalness: 0.65, roughness: 0.22, flatShading: false });
     const rmBody = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.05, 8), goldMat);
     rmBody.rotation.x = -Math.PI * 0.5;
     rmBody.position.set(0.0, 0.05, -0.25);
@@ -668,13 +675,13 @@ export class Character implements CombatantInfo {
     clearExcept(this.leftHeldWeaponGroup, this.leftMuzzleMarker);
 
     const accentMat = this.teamColorMats[0];
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.4, metalness: 0.3, flatShading: true });
-    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xffd22b, roughness: 0.32, metalness: 0.15, flatShading: true });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.4, metalness: 0.3, flatShading: false });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xffd22b, roughness: 0.32, metalness: 0.15, flatShading: false });
 
     const wc = this.kit.weaponClass;
     if (wc === 'shooter') {
       const bodyColor = this.kitId === 'aerospray' ? 0xc8d2e6 : 0xffd22b;
-      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.3, metalness: this.kitId === 'aerospray' ? 0.6 : 0.15, flatShading: true });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.3, metalness: this.kitId === 'aerospray' ? 0.6 : 0.15, flatShading: false });
       this.heldWeaponGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.46), bodyMat));
       const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 8), accentMat);
       tank.rotation.x = Math.PI * 0.5;
@@ -719,7 +726,7 @@ export class Character implements CombatantInfo {
       this.leftMuzzleMarker.position.set(0, 0.0, -0.34);
     } else if (wc === 'slosher') {
       // Iconic red/team ink bucket
-      const bucketMat = new THREE.MeshStandardMaterial({ color: 0xe82b3b, roughness: 0.3, flatShading: true });
+      const bucketMat = new THREE.MeshStandardMaterial({ color: 0xe82b3b, roughness: 0.3, flatShading: false });
       const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.36, 10), bucketMat);
       bucket.rotation.x = Math.PI * 0.3;
       bucket.position.set(-0.08, -0.02, -0.22);

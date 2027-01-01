@@ -15,6 +15,12 @@ interface PaintableSurface {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   texture: THREE.CanvasTexture;
+  bumpCanvas: HTMLCanvasElement;
+  bumpCtx: CanvasRenderingContext2D;
+  bumpTexture: THREE.CanvasTexture;
+  roughCanvas: HTMLCanvasElement;
+  roughCtx: CanvasRenderingContext2D;
+  roughTexture: THREE.CanvasTexture;
   grid: Uint8Array;
   gridW: number;
   gridH: number;
@@ -89,10 +95,10 @@ export class Arena {
     r: number; team: TeamId;
   }) => void;
 
-  // Color palette
-  private readonly floorBaseColor = '#e6eaf2';
-  private readonly wallBaseColor = '#cfd6e3';
-  private readonly topBaseColor = '#dce2ee';
+  // Color palette (neutral concrete mid-greys so vibrant neon ink pops with high contrast)
+  private readonly floorBaseColor = '#bcc4d2';
+  private readonly wallBaseColor = '#9ea8b8';
+  private readonly topBaseColor = '#adb6c6';
 
   constructor(scene: THREE.Scene) {
     // 3-step toon gradient map for bright crisp cel-shading
@@ -123,10 +129,17 @@ export class Arena {
 
     const floorGeo = new THREE.PlaneGeometry(this.arenaSize, this.arenaSize);
     floorGeo.rotateX(-Math.PI / 2);
-    const floorMat = new THREE.MeshStandardMaterial({
+    const floorMat = new THREE.MeshPhysicalMaterial({
       map: this.floorSurface.texture,
-      roughness: 0.42,
-      metalness: 0.04,
+      bumpMap: this.floorSurface.bumpTexture,
+      bumpScale: 0.32,
+      roughnessMap: this.floorSurface.roughTexture,
+      roughness: 1.0,
+      metalness: 0.02,
+      clearcoat: 1.0,
+      clearcoatRoughnessMap: this.floorSurface.roughTexture,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.0,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.receiveShadow = true;
@@ -157,6 +170,8 @@ export class Arena {
     while (this.allSurfaces.length > 1) {
       const s = this.allSurfaces.pop()!;
       s.texture.dispose();
+      s.bumpTexture.dispose();
+      s.roughTexture.dispose();
     }
     this.boxSurfaces.clear();
     this.boxes.length = 0;
@@ -186,11 +201,11 @@ export class Arena {
   }
 
   private setupLighting(scene: THREE.Scene): void {
-    const hemi = new THREE.HemisphereLight(0xdff4ff, 0x7d89a3, 1.05);
+    const hemi = new THREE.HemisphereLight(0xdff4ff, 0x5c667a, 0.62);
     hemi.position.set(0, 40, 0);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff6e5, 1.55);
+    const sun = new THREE.DirectionalLight(0xfff5e0, 1.35);
     sun.position.set(28, 48, 22);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -204,9 +219,73 @@ export class Arena {
     sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0x9ecaff, 0.45);
+    const fill = new THREE.DirectionalLight(0x9ecaff, 0.32);
     fill.position.set(-24, 18, -26);
     scene.add(fill);
+
+    // Stylized Nintendo-grade gradient Sky Dome + sun glow + drifting clouds
+    const skyGeo = new THREE.SphereGeometry(155, 32, 20);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x1f8fff) },
+        midColor: { value: new THREE.Color(0x7fd4ff) },
+        horizonColor: { value: new THREE.Color(0xeaf8ff) },
+        sunDir: { value: new THREE.Vector3(28, 48, 22).normalize() },
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 midColor;
+        uniform vec3 horizonColor;
+        uniform vec3 sunDir;
+        varying vec3 vWorldPos;
+        void main() {
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.35, h));
+          col = mix(col, topColor, smoothstep(0.28, 0.92, h));
+          float sunDot = max(dot(dir, sunDir), 0.0);
+          col += vec3(1.0, 0.95, 0.78) * pow(sunDot, 28.0) * 0.45;
+          col += vec3(1.0, 0.99, 0.92) * smoothstep(0.996, 0.999, sunDot) * 0.9;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // Stylized fluffy white cloud clusters framing the sky
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xdff2ff,
+      emissiveIntensity: 0.25,
+      roughness: 0.95,
+    });
+    const puffGeo = new THREE.SphereGeometry(1, 14, 10);
+    const cloudCoords: [number, number, number, number][] = [
+      [-55, 36, -65, 9], [42, 40, -72, 11], [68, 34, -18, 8],
+      [-70, 38, 28, 10], [52, 42, 62, 10], [-20, 44, 76, 9],
+    ];
+    for (const [cx, cy, cz, s] of cloudCoords) {
+      const grp = new THREE.Group();
+      for (const [ox, oy, oz, r] of [[0, 0, 0, 1.0], [-0.9, -0.2, 0.2, 0.72], [0.95, -0.18, -0.1, 0.78], [0.1, 0.3, 0.45, 0.65]]) {
+        const m = new THREE.Mesh(puffGeo, cloudMat);
+        m.position.set(ox * s, oy * s * 0.6, oz * s);
+        m.scale.set(r * s, r * s * 0.55, r * s * 0.72);
+        grp.add(m);
+      }
+      grp.position.set(cx, cy, cz);
+      grp.lookAt(0, cy, 0);
+      scene.add(grp);
+    }
   }
 
   private createSurface(
@@ -223,12 +302,37 @@ export class Arena {
     const ctx = canvas.getContext('2d')!;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 8;
+
+    // Lower-res paired bump & roughness canvases for glossy raised gel ink!
+    const bw = Math.max(64, Math.min(512, canvasW >> 1));
+    const bh = Math.max(64, Math.min(512, canvasH >> 1));
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = bw;
+    bumpCanvas.height = bh;
+    const bumpCtx = bumpCanvas.getContext('2d')!;
+    bumpCtx.fillStyle = '#000000';
+    bumpCtx.fillRect(0, 0, bw, bh);
+    const bumpTexture = new THREE.CanvasTexture(bumpCanvas);
+
+    const roughCanvas = document.createElement('canvas');
+    roughCanvas.width = bw;
+    roughCanvas.height = bh;
+    const roughCtx = roughCanvas.getContext('2d')!;
+    roughCtx.fillStyle = '#e0e0e0'; // matte concrete base (~0.88 roughness)
+    roughCtx.fillRect(0, 0, bw, bh);
+    const roughTexture = new THREE.CanvasTexture(roughCanvas);
 
     const surface: PaintableSurface = {
       canvas,
       ctx,
       texture,
+      bumpCanvas,
+      bumpCtx,
+      bumpTexture,
+      roughCanvas,
+      roughCtx,
+      roughTexture,
       grid: new Uint8Array(gridW * gridH),
       gridW,
       gridH,
@@ -301,6 +405,10 @@ export class Arena {
     ctx.fill();
     ctx.globalAlpha = 1;
 
+    this.floorSurface.bumpCtx.fillStyle = '#000000';
+    this.floorSurface.bumpCtx.fillRect(0, 0, this.floorSurface.bumpCanvas.width, this.floorSurface.bumpCanvas.height);
+    this.floorSurface.roughCtx.fillStyle = '#e0e0e0';
+    this.floorSurface.roughCtx.fillRect(0, 0, this.floorSurface.roughCanvas.width, this.floorSurface.roughCanvas.height);
     this.floorSurface.dirty = true;
   }
 
@@ -337,6 +445,10 @@ export class Arena {
       ctx.fillRect(0, h - 8, w, 8);
     }
 
+    surface.bumpCtx.fillStyle = '#000000';
+    surface.bumpCtx.fillRect(0, 0, surface.bumpCanvas.width, surface.bumpCanvas.height);
+    surface.roughCtx.fillStyle = '#dcdcdc';
+    surface.roughCtx.fillRect(0, 0, surface.roughCanvas.width, surface.roughCanvas.height);
     surface.dirty = true;
   }
 
@@ -385,10 +497,17 @@ export class Arena {
 
     // Three.js BoxGeometry material order: +x, -x, +y, -y, +z, -z
     const makeMat = (s: PaintableSurface) =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         map: s.texture,
-        roughness: 0.45,
-        metalness: 0.05,
+        bumpMap: s.bumpTexture,
+        bumpScale: 0.24,
+        roughnessMap: s.roughTexture,
+        roughness: 1.0,
+        metalness: 0.02,
+        clearcoat: 1.0,
+        clearcoatRoughnessMap: s.roughTexture,
+        clearcoatRoughness: 0.05,
+        envMapIntensity: 1.0,
       });
 
     const bottomMat = new THREE.MeshStandardMaterial({ color: 0x8e99b0, roughness: 0.9 });
@@ -967,6 +1086,29 @@ export class Arena {
     ctx.ellipse(cx - rx * 0.28, cy - ry * 0.26, rx * 0.13, ry * 0.065, -0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // Stamp thick raised gel height onto bumpMap & mirror-wet smoothness onto roughnessMap!
+    const bx = u * surface.bumpCanvas.width;
+    const by = v * surface.bumpCanvas.height;
+    const brx = (radiusWorld / surface.worldW) * surface.bumpCanvas.width;
+    const bry = (radiusWorld / surface.worldH) * surface.bumpCanvas.height;
+    const bAvg = Math.max(2, (brx + bry) * 0.5);
+
+    const bCtx = surface.bumpCtx;
+    const bGrad = bCtx.createRadialGradient(bx, by, bAvg * 0.15, bx, by, bAvg * 1.05);
+    bGrad.addColorStop(0, '#c8c8c8');
+    bGrad.addColorStop(0.75, '#ffffff'); // pillowy thick ink border rim!
+    bGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    bCtx.fillStyle = bGrad;
+    bCtx.beginPath();
+    bCtx.arc(bx, by, bAvg * 1.05, 0, Math.PI * 2);
+    bCtx.fill();
+
+    const rCtx = surface.roughCtx;
+    rCtx.fillStyle = '#141414'; // ultra-glossy mirror-wet ink (~0.08 roughness)
+    rCtx.beginPath();
+    rCtx.arc(bx, by, bAvg * 0.98, 0, Math.PI * 2);
+    rCtx.fill();
 
     surface.dirty = true;
 
@@ -1658,6 +1800,8 @@ export class Arena {
     for (const s of this.allSurfaces) {
       if (s.dirty) {
         s.texture.needsUpdate = true;
+        s.bumpTexture.needsUpdate = true;
+        s.roughTexture.needsUpdate = true;
         s.dirty = false;
       }
     }

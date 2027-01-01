@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   ActorInput,
   ColorPresetId,
@@ -73,6 +78,7 @@ interface RemoteInputBuffer {
 
 export class Game {
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly composer: EffectComposer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly audio: AudioManager;
@@ -252,13 +258,31 @@ export class Game {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.88;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x8fd3ff);
-    this.scene.fog = new THREE.Fog(0x8fd3ff, 58, 125);
+    this.scene.background = new THREE.Color(0x7fd4ff);
+    this.scene.fog = new THREE.Fog(0xdff5ff, 68, 155);
 
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 180);
+    // Procedural PMREM studio environment map for crisp wet-ink specular reflections (low intensity so concrete stays rich grey)
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.35;
+    pmrem.dispose();
+
+    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 220);
+
+    // Post-processing: subtle UnrealBloomPass tuned above diffuse concrete luminance + OutputPass
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.16, // subtle bloom only on true emissive/specular glints, no haze on concrete
+      0.3,
+      1.15
+    );
+    this.composer.addPass(bloomPass);
+    this.composer.addPass(new OutputPass());
 
     this.audio = new AudioManager();
     this.arena = new Arena(this.scene);
@@ -1119,6 +1143,7 @@ export class Game {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.composer.setSize(window.innerWidth, window.innerHeight);
     });
 
     this.playerNameInput.addEventListener('input', () => {
@@ -1655,7 +1680,7 @@ export class Game {
     }
 
     this.arena.flushDirtyTextures();
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
   };
 
   private stepClient(dt: number): void {
