@@ -637,7 +637,13 @@ export class Arena {
 
   private buildSpawnPad(team: TeamId, pos: { x: number; y: number; z: number }): void {
     const padGroup = new THREE.Group();
-    padGroup.position.set(pos.x, 0, pos.z);
+    let padY = 0;
+    for (const b of this.boxes) {
+      if (pos.x >= b.minX && pos.x <= b.maxX && pos.z >= b.minZ && pos.z <= b.maxZ) {
+        padY = Math.max(padY, b.maxY);
+      }
+    }
+    padGroup.position.set(pos.x, padY, pos.z);
 
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(3.4, 3.8, 0.28, 12),
@@ -960,7 +966,7 @@ export class Arena {
     // Perimeter boundary walls
     const wallH = 5.2;
     const wallT = 1.8;
-    const perimMat = new THREE.MeshToonMaterial({ color: 0x3b4358, gradientMap: this.gradientMap });
+    const perimMat = new THREE.MeshStandardMaterial({ color: 0x4d5873, roughness: 0.72, metalness: 0.08 });
     const topTrimTeam1 = new THREE.MeshBasicMaterial({ color: TEAM_COLORS[1].hex });
     const topTrimTeam2 = new THREE.MeshBasicMaterial({ color: TEAM_COLORS[2].hex });
     const topTrimNeutral = new THREE.MeshBasicMaterial({ color: 0xffe44d });
@@ -1017,7 +1023,7 @@ export class Arena {
     }
 
     // Overhead Splatoon-style stadium gantry truss arches over spawn fronts
-    const trussMat = new THREE.MeshToonMaterial({ color: 0x2a3145, gradientMap: this.gradientMap });
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0x48536e, roughness: 0.55, metalness: 0.35 });
     for (const [gz, tColor] of [[24, TEAM_COLORS[1].hex], [-24, TEAM_COLORS[2].hex]] as [number, number][]) {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(22, 0.7, 0.8), trussMat);
       beam.position.set(0, 9.2, gz);
