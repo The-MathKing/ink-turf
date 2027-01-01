@@ -2093,7 +2093,15 @@ export class Arena {
       { x: 0, z: team === 1 ? 2.2 : -2.2 },
     ];
     const off = offsets[slotIndex % offsets.length];
-    return new THREE.Vector3(base.x + off.x, 0.35, base.z + off.z);
+    const sx = base.x + off.x;
+    const sz = base.z + off.z;
+    let deckY = 0;
+    for (const b of this.boxes) {
+      if (sx >= b.minX && sx <= b.maxX && sz >= b.minZ && sz <= b.maxZ) {
+        deckY = Math.max(deckY, b.maxY);
+      }
+    }
+    return new THREE.Vector3(sx, deckY + 0.35, sz);
   }
 
   public findNearestUnpaintedOrEnemyPoint(
