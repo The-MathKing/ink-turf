@@ -1254,6 +1254,10 @@ export class Game {
       if (e.code === 'KeyE' && this.phase === 'playing') this.bombQueued = true;
       if (e.code === 'KeyQ' && this.phase === 'playing') this.specialQueued = true;
       if (e.code === 'KeyF' && this.phase === 'playing') this.clamQueued = true;
+      if (e.code === 'KeyV') {
+        const on = this.audio.toggleMusic();
+        this.showBanner(on ? 'MUSIC: ON' : 'MUSIC: OFF', 1.1);
+      }
 
       if ((e.code === 'KeyM' || e.code === 'Tab') && this.phase === 'playing') {
         e.preventDefault();
@@ -1398,7 +1402,12 @@ export class Game {
 
     this.netPillEl.classList.toggle('hidden', this.net.mode === 'offline');
     this.audio.playWhistle(false);
-    this.showBanner(`${GAME_MODES[this.loadout.modeId].shortName} — ${this.player.kit.name.toUpperCase()}!`, 2.2);
+    this.showBanner('READY...', 0.9);
+    setTimeout(() => {
+      if (this.phase === 'playing') {
+        this.showBanner(`GO! — ${GAME_MODES[this.loadout.modeId].shortName}!`, 1.6);
+      }
+    }, 950);
   }
 
   private buildScoreboard(): ScoreboardEntry[] {
@@ -1612,6 +1621,7 @@ export class Game {
     this.lastFrameTime = now;
 
     if (this.phase === 'playing') {
+      this.audio.updateBattleMusic(dt, true, this.timeRemaining <= 60);
       if (this.net.mode === 'client') {
         this.stepClient(dt);
         this.updateHud(dt);

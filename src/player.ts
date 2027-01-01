@@ -183,6 +183,8 @@ export class Character implements CombatantInfo {
   private booyahOrbMesh!: THREE.Mesh;
   private chargerLaserLine!: THREE.Line;
   private chargerLaserMat!: THREE.LineBasicMaterial;
+  private nameplateSprite: THREE.Sprite | null = null;
+  private nameplateCanvas: HTMLCanvasElement | null = null;
   private teamColorMats: THREE.MeshStandardMaterial[] = [];
   private flashMaterials: { mat: THREE.MeshStandardMaterial; baseEmissive: THREE.Color; baseIntensity: number }[] = [];
 
@@ -257,6 +259,7 @@ export class Character implements CombatantInfo {
     (this.enemySplashRing.material as THREE.MeshBasicMaterial).color.copy(ec);
     this.chargerLaserMat.color.copy(bright);
     (this.booyahOrbMesh.material as THREE.MeshBasicMaterial).color.copy(bright);
+    this.redrawNameplate();
   }
 
   private registerFlashMaterial(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
@@ -614,6 +617,42 @@ export class Character implements CombatantInfo {
     ]);
     this.chargerLaserLine = new THREE.Line(laserGeo, this.chargerLaserMat);
     this.chargerLaserLine.visible = false;
+
+    // Floating 3D overhead nameplate sprite (hidden for local player & submerged squids!)
+    const nc = document.createElement('canvas');
+    nc.width = 256;
+    nc.height = 64;
+    this.nameplateCanvas = nc;
+    const ntex = new THREE.CanvasTexture(nc);
+    ntex.colorSpace = THREE.SRGBColorSpace;
+    const nmat = new THREE.SpriteMaterial({ map: ntex, transparent: true, depthTest: false });
+    this.nameplateSprite = new THREE.Sprite(nmat);
+    this.nameplateSprite.scale.set(2.3, 0.58, 1);
+    this.nameplateSprite.position.set(0, 2.28, 0);
+    this.nameplateSprite.renderOrder = 20;
+    this.meshGroup.add(this.nameplateSprite);
+    this.redrawNameplate();
+  }
+
+  public redrawNameplate(): void {
+    if (!this.nameplateCanvas || !this.nameplateSprite) return;
+    const ctx = this.nameplateCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 256, 64);
+    ctx.fillStyle = 'rgba(18, 22, 34, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(18, 10, 220, 42, 21);
+    ctx.fill();
+    ctx.strokeStyle = TEAM_COLORS[this.team].css;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.name.slice(0, 12), 128, 32);
+    const mat = this.nameplateSprite.material as THREE.SpriteMaterial;
+    if (mat.map) mat.map.needsUpdate = true;
   }
 
   private rebuildWeaponMesh(): void {
@@ -1492,6 +1531,11 @@ export class Character implements CombatantInfo {
     }
 
     this.trizookaMesh.visible = this.specialActive && this.kit.specialId === 'trizooka' && !isSquid;
+    if (this.nameplateSprite) {
+      // Hide nameplate on local player and on submerged enemy squids (authentic stealth!)
+      const submerged = isSquid && this.inFriendlyInk;
+      this.nameplateSprite.visible = !this.isHuman && this.alive && !submerged;
+    }
     this.heldWeaponGroup.visible = !this.hasRainmaker;
     this.leftHeldWeaponGroup.visible = !this.hasRainmaker;
     this.rainmakerMesh.visible = this.hasRainmaker && !isSquid;

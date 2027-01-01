@@ -10,6 +10,82 @@ export class AudioManager {
   private swimOsc: OscillatorNode | null = null;
   private swimStarted = false;
   private lastShootTime = 0;
+  private musicEnabled = true;
+  private musicStep = 0;
+  private musicAccum = 0;
+
+  public toggleMusic(): boolean {
+    this.musicEnabled = !this.musicEnabled;
+    return this.musicEnabled;
+  }
+
+  public isMusicEnabled(): boolean {
+    return this.musicEnabled;
+  }
+
+  /** Subtle upbeat Splatoon-inspired punk/synth groove that speeds up in final 60s ("Now or Never!") */
+  public updateBattleMusic(dt: number, isPlaying: boolean, isUrgent: boolean): void {
+    if (!isPlaying || !this.musicEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+
+    const bpm = isUrgent ? 168 : 138;
+    const stepDur = 60 / bpm / 2; // 8th notes
+    this.musicAccum += dt;
+    if (this.musicAccum < stepDur) return;
+    this.musicAccum -= stepDur;
+
+    const now = ctx.currentTime;
+    const step = this.musicStep++ % 16;
+
+    // Punchy synth bass riff
+    const bassNotes = isUrgent
+      ? [110, 0, 110, 130.8, 146.8, 0, 164.8, 146.8, 110, 0, 130.8, 146.8, 196, 164.8, 146.8, 130.8]
+      : [98, 0, 98, 116.5, 130.8, 0, 116.5, 98, 87.3, 0, 87.3, 98, 116.5, 0, 130.8, 116.5];
+    const freq = bassNotes[step];
+    if (freq > 0) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = isUrgent ? 720 : 520;
+      gain.gain.setValueAtTime(0.022, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + stepDur * 0.85);
+      osc.connect(filt).connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + stepDur * 0.9);
+    }
+
+    // Crisp kick on beats 0, 4, 8, 12
+    if (step % 4 === 0) {
+      const k = ctx.createOscillator();
+      const kg = ctx.createGain();
+      k.type = 'sine';
+      k.frequency.setValueAtTime(140, now);
+      k.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+      kg.gain.setValueAtTime(0.045, now);
+      kg.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      k.connect(kg).connect(ctx.destination);
+      k.start(now);
+      k.stop(now + 0.11);
+    }
+    // Hi-hat tick on off-beats
+    if (step % 2 === 1 && this.noiseBuffer) {
+      const n = ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const hf = ctx.createBiquadFilter();
+      hf.type = 'highpass';
+      hf.frequency.value = 5500;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.012, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      n.connect(hf).connect(ng).connect(ctx.destination);
+      n.start(now);
+      n.stop(now + 0.045);
+    }
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;

@@ -713,6 +713,22 @@ export class Arena {
       support.position.set(bx, 5.75, bz);
       this.stageGroup.add(support);
     }
+
+    // Overhead Splatoon-style stadium gantry truss arches over spawn fronts
+    const trussMat = new THREE.MeshToonMaterial({ color: 0x2a3145, gradientMap: this.gradientMap });
+    for (const [gz, tColor] of [[24, TEAM_COLORS[1].hex], [-24, TEAM_COLORS[2].hex]] as [number, number][]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(22, 0.7, 0.8), trussMat);
+      beam.position.set(0, 9.2, gz);
+      this.stageGroup.add(beam);
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(16, 0.24, 0.86), new THREE.MeshBasicMaterial({ color: tColor }));
+      glow.position.set(0, 9.2, gz);
+      this.stageGroup.add(glow);
+      for (const sx of [-10.8, 10.8]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 9.2, 6), trussMat);
+        leg.position.set(sx, 4.6, gz);
+        this.stageGroup.add(leg);
+      }
+    }
   }
 
   private buildFloorScoreMask(): void {
