@@ -284,121 +284,383 @@ export class Character implements CombatantInfo {
     const enemyTeam: TeamId = this.team === 1 ? 2 : 1;
     const enemyColor = new THREE.Color(TEAM_COLORS[enemyTeam].hex);
 
+    // Glossy vinyl Splatoon ink-hair & gear material (signature Nintendo clearcoat sheen)
     const teamMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         color: teamColor,
         emissive: teamColor,
-        emissiveIntensity: 0.22,
-        roughness: 0.12,
+        emissiveIntensity: 0.16,
+        roughness: 0.14,
         metalness: 0.04,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
         flatShading: false,
       })
     );
     this.teamColorMats.push(teamMat);
 
+    const suckerMat = this.registerFlashMaterial(
+      new THREE.MeshStandardMaterial({
+        color: 0xfff3e6,
+        emissive: teamColor,
+        emissiveIntensity: 0.12,
+        roughness: 0.35,
+        flatShading: false,
+      })
+    );
     const darkSuitMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({ color: 0x222633, roughness: 0.6, metalness: 0.1, flatShading: false })
+      new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.55, metalness: 0.08, flatShading: false })
+    );
+    const slateMat = this.registerFlashMaterial(
+      new THREE.MeshStandardMaterial({ color: 0x2e3446, roughness: 0.5, metalness: 0.1, flatShading: false })
     );
     const shirtMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({ color: 0xf4f6fb, roughness: 0.5, metalness: 0.05, flatShading: false })
+      new THREE.MeshStandardMaterial({ color: 0xeef1f7, roughness: 0.48, metalness: 0.02, flatShading: false })
+    );
+    const soleMat = this.registerFlashMaterial(
+      new THREE.MeshStandardMaterial({ color: 0xf6f7fb, roughness: 0.42, metalness: 0.02, flatShading: false })
+    );
+    const metalMat = this.registerFlashMaterial(
+      new THREE.MeshStandardMaterial({ color: 0x454d61, roughness: 0.3, metalness: 0.65, flatShading: false })
     );
     const skinMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({ color: 0xffd5b8, roughness: 0.55, metalness: 0.02, flatShading: false })
+      new THREE.MeshStandardMaterial({ color: 0xffd7ba, roughness: 0.52, metalness: 0.01, flatShading: false })
     );
-    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.1 });
+    const maskMat = new THREE.MeshStandardMaterial({ color: 0x12141c, roughness: 0.35, metalness: 0.05 });
+    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 });
+    const irisMat = new THREE.MeshStandardMaterial({
+      color: teamColor,
+      emissive: teamColor,
+      emissiveIntensity: 0.25,
+      roughness: 0.12,
+    });
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0e1018, roughness: 0.08 });
 
-    // ===================== HUMANOID FORM =====================
+    // Helper: build a smooth curved, tapered Splatoon hair tentacle with glossy rounded tip + underside suckers
+    const makeCurvedTentacle = (
+      points: THREE.Vector3[],
+      baseRadius: number,
+      tipRadius: number,
+      addSuckers: boolean
+    ): THREE.Group => {
+      const grp = new THREE.Group();
+      const curve = new THREE.CatmullRomCurve3(points);
+      const tubularSegs = 20;
+      const radialSegs = 12;
+      const geo = new THREE.TubeGeometry(curve, tubularSegs, 1, radialSegs, false);
+      const pos = geo.attributes.position as THREE.BufferAttribute;
+      const center = new THREE.Vector3();
+      const vtx = new THREE.Vector3();
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const t = i / tubularSegs;
+        curve.getPointAt(t, center);
+        // Classic Inkling tentacle profile: full body widening slightly toward tip, then rounding off
+        const swell = Math.sin(t * Math.PI) * 0.28;
+        const r = (baseRadius * (1 - t) + tipRadius * t) * (0.9 + swell);
+        const capScale = t > 0.88 ? Math.max(0.18, Math.cos(((t - 0.88) / 0.12) * Math.PI * 0.45)) : 1;
+        for (let j = 0; j <= radialSegs; j++) {
+          const idx = i * (radialSegs + 1) + j;
+          vtx.fromBufferAttribute(pos, idx);
+          vtx.sub(center).multiplyScalar(r * capScale).add(center);
+          pos.setXYZ(idx, vtx.x, vtx.y, vtx.z);
+        }
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, teamMat);
+      mesh.castShadow = true;
+      grp.add(mesh);
+
+      // Rounded vinyl tip bulb
+      const tipPos = curve.getPointAt(1);
+      const tipBulb = new THREE.Mesh(new THREE.SphereGeometry(tipRadius * 0.92, 14, 12), teamMat);
+      tipBulb.position.copy(tipPos);
+      tipBulb.castShadow = true;
+      grp.add(tipBulb);
+
+      if (addSuckers) {
+        const suckerGeo = new THREE.SphereGeometry(0.036, 10, 8);
+        for (const st of [0.45, 0.68, 0.88]) {
+          const sp = curve.getPointAt(st);
+          const s = new THREE.Mesh(suckerGeo, suckerMat);
+          s.position.set(sp.x, sp.y - 0.02, sp.z - 0.055);
+          s.scale.set(1.0, 1.0, 0.45);
+          grp.add(s);
+        }
+      }
+      return grp;
+    };
+
+    // ===================== HUMANOID INKLING FORM =====================
     this.humanoidGroup = new THREE.Group();
     this.meshGroup.add(this.humanoidGroup);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.58, 18), shirtMat);
-    torso.position.set(0, 0.88, 0);
+    // Streetwear graphic jersey / hoodie torso (high contrast against neutral grey concrete)
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.245, 0.56, 20), shirtMat);
+    torso.position.set(0, 0.91, 0);
+    torso.scale.set(1.08, 1.0, 0.82);
     torso.castShadow = true;
     this.humanoidGroup.add(torso);
 
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.12, 8), teamMat);
-    collar.position.set(0, 1.08, 0);
-    this.humanoidGroup.add(collar);
+    // Dark athletic shoulder yoke & collar framing the neck
+    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.222, 0.232, 0.16, 20), darkSuitMat);
+    yoke.position.set(0, 1.11, 0);
+    yoke.scale.set(1.09, 1.0, 0.84);
+    yoke.castShadow = true;
+    this.humanoidGroup.add(yoke);
 
-    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.24, 18), darkSuitMat);
-    pelvis.position.set(0, 0.52, 0);
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.032, 10, 20), teamMat);
+    collarRing.rotation.x = Math.PI * 0.5;
+    collarRing.position.set(0, 1.19, 0);
+    this.humanoidGroup.add(collarRing);
+
+    // Bold team-colored chest stripe + hem band (Splatoon varsity look)
+    const chestStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.226, 0.234, 0.1, 20), teamMat);
+    chestStripe.position.set(0, 0.96, 0);
+    chestStripe.scale.set(1.095, 1.0, 0.84);
+    this.humanoidGroup.add(chestStripe);
+
+    const hemBand = new THREE.Mesh(new THREE.CylinderGeometry(0.248, 0.242, 0.065, 20), darkSuitMat);
+    hemBand.position.set(0, 0.65, 0);
+    hemBand.scale.set(1.08, 1.0, 0.82);
+    this.humanoidGroup.add(hemBand);
+
+    // Fitted athletic shorts / pelvis
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.238, 0.255, 0.24, 20), darkSuitMat);
+    pelvis.position.set(0, 0.54, 0);
+    pelvis.scale.set(1.06, 1.0, 0.86);
     pelvis.castShadow = true;
     this.humanoidGroup.add(pelvis);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), skinMat);
-    head.position.set(0, 1.42, 0);
+    const shortBand = new THREE.Mesh(new THREE.CylinderGeometry(0.257, 0.259, 0.04, 20), teamMat);
+    shortBand.position.set(0, 0.45, 0);
+    shortBand.scale.set(1.065, 1.0, 0.865);
+    this.humanoidGroup.add(shortBand);
+
+    // Neck
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.092, 0.14, 14), skinMat);
+    neck.position.set(0, 1.21, 0);
+    this.humanoidGroup.add(neck);
+
+    // Head (classic slightly oversized stylized Nintendo proportions)
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.285, 26, 22), skinMat);
+    head.position.set(0, 1.46, 0);
+    head.scale.set(1.02, 0.96, 0.96);
     head.castShadow = true;
     this.humanoidGroup.add(head);
 
+    // Pointed Inkling ears
+    const earGeo = new THREE.ConeGeometry(0.068, 0.15, 12);
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(earGeo, skinMat);
+      ear.position.set(side * 0.295, 1.42, 0.01);
+      ear.rotation.z = -side * Math.PI * 0.46;
+      ear.rotation.y = side * 0.22;
+      ear.scale.set(0.65, 1.0, 1.15);
+      ear.castShadow = true;
+      this.humanoidGroup.add(ear);
+    }
+
+    // Iconic connected black Inkling eye-mask (curved wraparound pill, NOT a box!)
+    const maskBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.21, 10, 18), maskMat);
+    maskBridge.rotation.z = Math.PI * 0.5;
+    maskBridge.position.set(0, 1.44, -0.242);
+    maskBridge.scale.set(1.0, 1.0, 0.48);
+    this.humanoidGroup.add(maskBridge);
+
+    // Expressive large Splatoon eyes with colored iris, pupil & glossy catchlight
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 12), eyeWhiteMat);
+      eye.position.set(side * 0.095, 1.44, -0.248);
+      eye.scale.set(0.95, 1.12, 0.42);
+      this.humanoidGroup.add(eye);
+
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 10), irisMat);
+      iris.position.set(side * 0.095, 1.438, -0.268);
+      iris.scale.set(0.95, 1.1, 0.35);
+      this.humanoidGroup.add(iris);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), pupilMat);
+      pupil.position.set(side * 0.095, 1.438, -0.278);
+      pupil.scale.set(0.9, 1.08, 0.35);
+      this.humanoidGroup.add(pupil);
+
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), eyeWhiteMat);
+      glint.position.set(side * 0.095 - 0.016, 1.462, -0.285);
+      this.humanoidGroup.add(glint);
+    }
+
+    // Glossy Inkling dome hair cap hugging the skull
     const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.285, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      new THREE.SphereGeometry(0.305, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
       teamMat
     );
-    hairCap.position.set(0, 1.45, 0.02);
-    hairCap.rotation.x = 0.18;
+    hairCap.position.set(0, 1.485, 0.015);
+    hairCap.rotation.x = 0.22;
+    hairCap.scale.set(1.03, 0.98, 1.02);
     hairCap.castShadow = true;
     this.humanoidGroup.add(hairCap);
 
-    const tentacleGeo = new THREE.ConeGeometry(0.1, 0.42, 6);
-    for (const t of [
-      { x: -0.14, y: 1.35, z: 0.24, rx: 0.65, rz: 0.22 },
-      { x: 0.0, y: 1.37, z: 0.27, rx: 0.72, rz: 0 },
-      { x: 0.14, y: 1.35, z: 0.24, rx: 0.65, rz: -0.22 },
-    ]) {
-      const tentacle = new THREE.Mesh(tentacleGeo, teamMat);
-      tentacle.position.set(t.x, t.y, t.z);
-      tentacle.rotation.set(t.rx, 0, t.rz);
-      tentacle.castShadow = true;
-      this.humanoidGroup.add(tentacle);
-    }
+    // Swept side bangs framing the forehead
+    this.humanoidGroup.add(
+      makeCurvedTentacle(
+        [
+          new THREE.Vector3(-0.08, 1.71, -0.11),
+          new THREE.Vector3(-0.22, 1.62, -0.21),
+          new THREE.Vector3(-0.29, 1.47, -0.2),
+        ],
+        0.095,
+        0.055,
+        false
+      )
+    );
+    this.humanoidGroup.add(
+      makeCurvedTentacle(
+        [
+          new THREE.Vector3(0.06, 1.72, -0.1),
+          new THREE.Vector3(0.21, 1.64, -0.2),
+          new THREE.Vector3(0.28, 1.49, -0.21),
+        ],
+        0.1,
+        0.058,
+        false
+      )
+    );
 
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.1), darkSuitMat);
-    visor.position.set(0, 1.42, -0.22);
-    this.humanoidGroup.add(visor);
+    // Signature long twin Inkling back tentacles flaring slightly outward to frame the ink tank cleanly!
+    this.humanoidGroup.add(
+      makeCurvedTentacle(
+        [
+          new THREE.Vector3(-0.14, 1.63, 0.14),
+          new THREE.Vector3(-0.31, 1.44, 0.26),
+          new THREE.Vector3(-0.39, 1.15, 0.29),
+          new THREE.Vector3(-0.36, 0.91, 0.24),
+        ],
+        0.115,
+        0.072,
+        true
+      )
+    );
+    this.humanoidGroup.add(
+      makeCurvedTentacle(
+        [
+          new THREE.Vector3(0.14, 1.63, 0.14),
+          new THREE.Vector3(0.31, 1.44, 0.26),
+          new THREE.Vector3(0.39, 1.15, 0.29),
+          new THREE.Vector3(0.36, 0.91, 0.24),
+        ],
+        0.115,
+        0.072,
+        true
+      )
+    );
+    // Center rear hair tentacle tucked cleanly above the ink tank nozzle
+    this.humanoidGroup.add(
+      makeCurvedTentacle(
+        [
+          new THREE.Vector3(0, 1.68, 0.15),
+          new THREE.Vector3(0, 1.56, 0.3),
+          new THREE.Vector3(0, 1.42, 0.35),
+        ],
+        0.105,
+        0.064,
+        true
+      )
+    );
+
+    // Iconic Splatoon streetwear headphones over the ears
+    const hpBand = new THREE.Mesh(
+      new THREE.TorusGeometry(0.33, 0.032, 12, 28, Math.PI * 0.94),
+      darkSuitMat
+    );
+    hpBand.position.set(0, 1.49, 0.0);
+    hpBand.rotation.z = Math.PI * 0.03;
+    this.humanoidGroup.add(hpBand);
 
     for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeWhiteMat);
-      eye.position.set(side * 0.085, 1.42, -0.255);
-      this.humanoidGroup.add(eye);
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), pupilMat);
-      pupil.position.set(side * 0.085, 1.42, -0.295);
-      this.humanoidGroup.add(pupil);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.068, 20), slateMat);
+      cup.rotation.z = Math.PI * 0.5;
+      cup.position.set(side * 0.325, 1.5, 0.0);
+      cup.castShadow = true;
+      this.humanoidGroup.add(cup);
+
+      const cupTrim = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.016, 10, 20), teamMat);
+      cupTrim.rotation.y = Math.PI * 0.5;
+      cupTrim.position.set(side * 0.36, 1.5, 0.0);
+      this.humanoidGroup.add(cupTrim);
     }
 
-    // Legs
-    const legGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.44, 7);
-    const shoeGeo = new THREE.BoxGeometry(0.16, 0.12, 0.26);
+    // Helper: chunky sculpted Splatoon hi-top sneaker
+    const makeSneaker = (): THREE.Group => {
+      const shoe = new THREE.Group();
+      const midsole = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.15, 8, 14), soleMat);
+      midsole.rotation.x = Math.PI * 0.5;
+      midsole.scale.set(1.18, 0.62, 1.0);
+      midsole.position.set(0, -0.025, -0.035);
+      midsole.castShadow = true;
+      shoe.add(midsole);
+
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.11, 8, 14), teamMat);
+      upper.rotation.x = Math.PI * 0.5;
+      upper.scale.set(1.12, 0.85, 0.92);
+      upper.position.set(0, 0.015, -0.028);
+      upper.castShadow = true;
+      shoe.add(upper);
+
+      const ankleCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.08, 16), darkSuitMat);
+      ankleCuff.position.set(0, 0.05, 0.015);
+      shoe.add(ankleCuff);
+
+      const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10), soleMat);
+      toeCap.position.set(0, 0.0, -0.115);
+      toeCap.scale.set(1.08, 0.62, 0.9);
+      shoe.add(toeCap);
+      return shoe;
+    };
+
+    // Legs & chunky hi-top sneakers
+    const legGeo = new THREE.CylinderGeometry(0.072, 0.06, 0.42, 14);
+    const sockGeo = new THREE.CylinderGeometry(0.065, 0.062, 0.12, 14);
 
     this.leftLegPivot = new THREE.Group();
-    this.leftLegPivot.position.set(-0.13, 0.48, 0);
-    const leftLeg = new THREE.Mesh(legGeo, darkSuitMat);
-    leftLeg.position.set(0, -0.22, 0);
+    this.leftLegPivot.position.set(-0.125, 0.48, 0);
+    const leftLeg = new THREE.Mesh(legGeo, skinMat);
+    leftLeg.position.set(0, -0.2, 0);
     leftLeg.castShadow = true;
-    const leftShoe = new THREE.Mesh(shoeGeo, teamMat);
-    leftShoe.position.set(0, -0.42, -0.04);
-    this.leftLegPivot.add(leftLeg, leftShoe);
+    const leftSock = new THREE.Mesh(sockGeo, darkSuitMat);
+    leftSock.position.set(0, -0.34, 0);
+    const leftShoe = makeSneaker();
+    leftShoe.position.set(0, -0.43, -0.02);
+    this.leftLegPivot.add(leftLeg, leftSock, leftShoe);
     this.humanoidGroup.add(this.leftLegPivot);
 
     this.rightLegPivot = new THREE.Group();
-    this.rightLegPivot.position.set(0.13, 0.48, 0);
-    const rightLeg = new THREE.Mesh(legGeo, darkSuitMat);
-    rightLeg.position.set(0, -0.22, 0);
+    this.rightLegPivot.position.set(0.125, 0.48, 0);
+    const rightLeg = new THREE.Mesh(legGeo, skinMat);
+    rightLeg.position.set(0, -0.2, 0);
     rightLeg.castShadow = true;
-    const rightShoe = new THREE.Mesh(shoeGeo, teamMat);
-    rightShoe.position.set(0, -0.42, -0.04);
-    this.rightLegPivot.add(rightLeg, rightShoe);
+    const rightSock = new THREE.Mesh(sockGeo, darkSuitMat);
+    rightSock.position.set(0, -0.34, 0);
+    const rightShoe = makeSneaker();
+    rightShoe.position.set(0, -0.43, -0.02);
+    this.rightLegPivot.add(rightLeg, rightSock, rightShoe);
     this.humanoidGroup.add(this.rightLegPivot);
 
-    // Arms & weapon mounts
-    const armGeo = new THREE.CylinderGeometry(0.068, 0.06, 0.42, 7);
+    // Arms with short jersey sleeves, wristbands & weapon mounts
+    const sleeveGeo = new THREE.CylinderGeometry(0.072, 0.068, 0.15, 14);
+    const armGeo = new THREE.CylinderGeometry(0.056, 0.048, 0.34, 14);
+    const bandGeo = new THREE.CylinderGeometry(0.056, 0.056, 0.055, 14);
 
     this.leftArmPivot = new THREE.Group();
-    this.leftArmPivot.position.set(-0.31, 1.06, 0);
+    this.leftArmPivot.position.set(-0.295, 1.08, 0);
+    const leftSleeve = new THREE.Mesh(sleeveGeo, darkSuitMat);
+    leftSleeve.position.set(0, -0.04, 0);
     const leftArm = new THREE.Mesh(armGeo, skinMat);
-    leftArm.position.set(0, -0.18, 0);
+    leftArm.position.set(0, -0.22, 0);
     leftArm.castShadow = true;
-    this.leftArmPivot.add(leftArm);
+    const leftBand = new THREE.Mesh(bandGeo, teamMat);
+    leftBand.position.set(0, -0.34, 0);
+    this.leftArmPivot.add(leftSleeve, leftArm, leftBand);
     this.leftHeldWeaponGroup = new THREE.Group();
     this.leftHeldWeaponGroup.position.set(-0.04, -0.16, -0.28);
     this.leftArmPivot.add(this.leftHeldWeaponGroup);
@@ -408,12 +670,15 @@ export class Character implements CombatantInfo {
     this.humanoidGroup.add(this.leftArmPivot);
 
     this.rightArmPivot = new THREE.Group();
-    this.rightArmPivot.position.set(0.31, 1.06, 0);
+    this.rightArmPivot.position.set(0.295, 1.08, 0);
+    const rightSleeve = new THREE.Mesh(sleeveGeo, darkSuitMat);
+    rightSleeve.position.set(0, -0.04, -0.03);
+    rightSleeve.rotation.x = Math.PI * 0.38;
     const rightArm = new THREE.Mesh(armGeo, skinMat);
-    rightArm.position.set(0, -0.14, -0.1);
+    rightArm.position.set(0, -0.14, -0.14);
     rightArm.rotation.x = Math.PI * 0.38;
     rightArm.castShadow = true;
-    this.rightArmPivot.add(rightArm);
+    this.rightArmPivot.add(rightSleeve, rightArm);
 
     this.heldWeaponGroup = new THREE.Group();
     this.heldWeaponGroup.position.set(0.04, -0.16, -0.28);
@@ -425,48 +690,62 @@ export class Character implements CombatantInfo {
 
     // ===================== DIEGETIC BACK INK TANK =====================
     const tankGroup = new THREE.Group();
-    tankGroup.position.set(0, 0.94, 0.33);
-    tankGroup.rotation.x = -0.08;
-    const tankHeight = 0.62;
-    const tankRadius = 0.145;
+    tankGroup.position.set(0, 0.94, 0.28);
+    tankGroup.rotation.x = -0.06;
+    const tankHeight = 0.58;
+    const tankRadius = 0.132;
 
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0xdff4ff,
+    // Shoulder harness straps wrapping forward into the torso
+    for (const side of [-1, 1]) {
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 18, Math.PI * 0.85), darkSuitMat);
+      strap.position.set(side * 0.14, 1.02, 0.05);
+      strap.rotation.y = Math.PI * 0.5;
+      strap.rotation.z = -Math.PI * 0.05;
+      this.humanoidGroup.add(strap);
+    }
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6f6ff,
       transparent: true,
-      opacity: 0.32,
-      roughness: 0.12,
+      opacity: 0.28,
+      roughness: 0.06,
+      metalness: 0.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
       depthWrite: false,
     });
-    tankGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(tankRadius, tankRadius, tankHeight, 12), glassMat));
-    const capGeo = new THREE.CylinderGeometry(tankRadius * 1.08, tankRadius * 1.08, 0.06, 12);
-    const topCap = new THREE.Mesh(capGeo, darkSuitMat);
+    tankGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(tankRadius, tankRadius, tankHeight, 22), glassMat));
+    const capGeo = new THREE.CylinderGeometry(tankRadius * 1.12, tankRadius * 1.12, 0.075, 22);
+    const topCap = new THREE.Mesh(capGeo, metalMat);
     topCap.position.y = tankHeight * 0.5 + 0.02;
-    const bottomCap = new THREE.Mesh(capGeo, darkSuitMat);
+    const bottomCap = new THREE.Mesh(capGeo, metalMat);
     bottomCap.position.y = -tankHeight * 0.5 - 0.02;
-    tankGroup.add(topCap, bottomCap);
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.1, 12), darkSuitMat);
+    nozzle.position.y = tankHeight * 0.5 + 0.08;
+    tankGroup.add(topCap, bottomCap, nozzle);
 
     this.bombThresholdRingMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xffe44d,
-      emissiveIntensity: 0.7,
+      emissiveIntensity: 0.85,
       roughness: 0.2,
     });
     const thresholdRing = new THREE.Mesh(
-      new THREE.TorusGeometry(tankRadius * 1.04, 0.014, 6, 16),
+      new THREE.TorusGeometry(tankRadius * 1.08, 0.015, 8, 24),
       this.bombThresholdRingMat
     );
     thresholdRing.rotation.x = Math.PI * 0.5;
     thresholdRing.position.y = -tankHeight * 0.5 + tankHeight * 0.7;
     tankGroup.add(thresholdRing);
 
-    const innerHeight = tankHeight - 0.04;
-    const liquidGeo = new THREE.CylinderGeometry(tankRadius * 0.82, tankRadius * 0.82, innerHeight, 10);
+    const innerHeight = tankHeight - 0.05;
+    const liquidGeo = new THREE.CylinderGeometry(tankRadius * 0.84, tankRadius * 0.84, innerHeight, 18);
     liquidGeo.translate(0, innerHeight * 0.5, 0);
     this.inkLiquidMat = new THREE.MeshStandardMaterial({
       color: teamColor,
       emissive: teamColor,
       emissiveIntensity: 0.65,
-      roughness: 0.2,
+      roughness: 0.15,
     });
     this.inkLiquidMesh = new THREE.Mesh(liquidGeo, this.inkLiquidMat);
     this.inkLiquidMesh.position.y = -innerHeight * 0.5;
@@ -479,38 +758,80 @@ export class Character implements CombatantInfo {
     this.meshGroup.add(this.squidGroup);
 
     const squidMat = this.registerFlashMaterial(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         color: teamColor,
         emissive: teamColor,
-        emissiveIntensity: 0.45,
-        roughness: 0.25,
+        emissiveIntensity: 0.22,
+        roughness: 0.1,
+        metalness: 0.04,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
         flatShading: false,
       })
     );
     this.teamColorMats.push(squidMat);
 
-    const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.82, 16), squidMat);
-    mantle.rotation.x = -Math.PI * 0.5;
-    mantle.scale.set(1.0, 1.0, 0.48);
-    mantle.position.set(0, 0.18, -0.05);
+    // Sculpted glossy streamlined squid mantle
+    const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.32, 22, 16), squidMat);
+    mantle.scale.set(1.05, 0.42, 1.48);
+    mantle.position.set(0, 0.2, -0.06);
     mantle.castShadow = true;
     this.squidGroup.add(mantle);
 
-    const finGeo = new THREE.ConeGeometry(0.16, 0.34, 4);
-    for (const side of [-1, 1]) {
-      const fin = new THREE.Mesh(finGeo, squidMat);
-      fin.position.set(side * 0.26, 0.17, -0.14);
-      fin.rotation.set(-Math.PI * 0.5, 0, side * 0.65);
-      fin.scale.set(1, 1, 0.35);
-      this.squidGroup.add(fin);
+    // Swept iconic arrow fins on top-front
+    const finShape = new THREE.Shape();
+    finShape.moveTo(0, 0.42);
+    finShape.quadraticCurveTo(0.42, 0.05, 0.48, -0.18);
+    finShape.lineTo(0.18, -0.08);
+    finShape.lineTo(0, -0.2);
+    finShape.lineTo(-0.18, -0.08);
+    finShape.lineTo(-0.48, -0.18);
+    finShape.quadraticCurveTo(-0.42, 0.05, 0, 0.42);
+    const finGeo = new THREE.ExtrudeGeometry(finShape, {
+      depth: 0.065,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.025,
+      bevelSegments: 3,
+    });
+    finGeo.rotateX(Math.PI * 0.5);
+    const fins = new THREE.Mesh(finGeo, squidMat);
+    fins.position.set(0, 0.22, -0.18);
+    fins.castShadow = true;
+    this.squidGroup.add(fins);
+
+    // Iconic trailing squid tentacles fanning out behind
+    for (const tx of [-0.2, -0.1, 0, 0.1, 0.2]) {
+      const length = Math.abs(tx) < 0.05 ? 0.55 : Math.abs(tx) < 0.15 ? 0.48 : 0.4;
+      const trail = makeCurvedTentacle(
+        [
+          new THREE.Vector3(tx * 0.9, 0.18, 0.28),
+          new THREE.Vector3(tx * 1.15, 0.15, 0.28 + length * 0.55),
+          new THREE.Vector3(tx * 1.35, 0.12, 0.28 + length),
+        ],
+        0.072,
+        0.042,
+        false
+      );
+      this.squidGroup.add(trail);
     }
 
+    // Connected black squid eye mask + big expressive eyes
+    const sMask = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.2, 8, 16), maskMat);
+    sMask.rotation.z = Math.PI * 0.5;
+    sMask.scale.set(1.0, 0.52, 0.95);
+    sMask.position.set(0, 0.305, -0.02);
+    this.squidGroup.add(sMask);
+
     for (const side of [-1, 1]) {
-      const sEye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), eyeWhiteMat);
-      sEye.position.set(side * 0.1, 0.28, -0.06);
+      const sEye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), eyeWhiteMat);
+      sEye.position.set(side * 0.105, 0.32, -0.03);
+      sEye.scale.set(0.95, 0.6, 1.05);
       this.squidGroup.add(sEye);
-      const sPupil = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), pupilMat);
-      sPupil.position.set(side * 0.1, 0.31, -0.09);
+
+      const sPupil = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), pupilMat);
+      sPupil.position.set(side * 0.105, 0.345, -0.06);
+      sPupil.scale.set(0.95, 0.55, 1.05);
       this.squidGroup.add(sPupil);
     }
 
