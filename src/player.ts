@@ -345,8 +345,8 @@ export class Character implements CombatantInfo {
     ): THREE.Group => {
       const grp = new THREE.Group();
       const curve = new THREE.CatmullRomCurve3(points);
-      const tubularSegs = 20;
-      const radialSegs = 12;
+      const tubularSegs = 12;
+      const radialSegs = 8;
       const geo = new THREE.TubeGeometry(curve, tubularSegs, 1, radialSegs, false);
       const pos = geo.attributes.position as THREE.BufferAttribute;
       const center = new THREE.Vector3();

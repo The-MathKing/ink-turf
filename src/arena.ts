@@ -27,6 +27,7 @@ interface PaintableSurface {
   worldW: number;
   worldH: number;
   dirty: boolean;
+  mapsDirty?: boolean;
 }
 
 type FaceName = 'px' | 'nx' | 'pz' | 'nz' | 'py';
@@ -66,6 +67,7 @@ export class Arena {
   private readonly floorScoreMask: Uint8Array; // 1 = walkable/scorable floor cell, 0 = under solid box
   private readonly boxSurfaces = new Map<string, PaintableBoxSurfaces>();
   private readonly allSurfaces: PaintableSurface[] = [];
+  private flushFrame = 0;
   private readonly stageGroup = new THREE.Group();
   private stageId: StageId = 'urchin_underpass';
   private readonly gradientMap: THREE.DataTexture;
@@ -208,7 +210,7 @@ export class Arena {
     const sun = new THREE.DirectionalLight(0xfff5e0, 1.35);
     sun.position.set(28, 48, 22);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 130;
     const d = 42;
@@ -302,11 +304,11 @@ export class Arena {
     const ctx = canvas.getContext('2d')!;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
+    texture.anisotropy = 4;
 
-    // Lower-res paired bump & roughness canvases for glossy raised gel ink!
-    const bw = Math.max(64, Math.min(512, canvasW >> 1));
-    const bh = Math.max(64, Math.min(512, canvasH >> 1));
+    // Compact paired bump & roughness canvases (4x cheaper GPU uploads, smooth under bilinear filtering)
+    const bw = Math.max(64, Math.min(256, canvasW >> 2));
+    const bh = Math.max(64, Math.min(256, canvasH >> 2));
     const bumpCanvas = document.createElement('canvas');
     bumpCanvas.width = bw;
     bumpCanvas.height = bh;
@@ -410,6 +412,7 @@ export class Arena {
     this.floorSurface.roughCtx.fillStyle = '#e0e0e0';
     this.floorSurface.roughCtx.fillRect(0, 0, this.floorSurface.roughCanvas.width, this.floorSurface.roughCanvas.height);
     this.floorSurface.dirty = true;
+    this.floorSurface.mapsDirty = true;
   }
 
   private drawBoxFaceBase(surface: PaintableSurface, isTop: boolean): void {
@@ -450,6 +453,7 @@ export class Arena {
     surface.roughCtx.fillStyle = '#dcdcdc';
     surface.roughCtx.fillRect(0, 0, surface.roughCanvas.width, surface.roughCanvas.height);
     surface.dirty = true;
+    surface.mapsDirty = true;
   }
 
   private addPaintableBox(
@@ -1111,6 +1115,7 @@ export class Arena {
     rCtx.fill();
 
     surface.dirty = true;
+    surface.mapsDirty = true;
 
     // Update lightweight ownership grid
     const gcx = u * surface.gridW;
@@ -1796,13 +1801,18 @@ export class Arena {
     return null;
   }
 
-  public flushDirtyTextures(): void {
+  public flushDirtyTextures(forceAll = false): void {
+    this.flushFrame++;
+    const flushMaps = forceAll || (this.flushFrame & 3) === 0;
     for (const s of this.allSurfaces) {
       if (s.dirty) {
         s.texture.needsUpdate = true;
+        s.dirty = false;
+      }
+      if (flushMaps && s.mapsDirty) {
         s.bumpTexture.needsUpdate = true;
         s.roughTexture.needsUpdate = true;
-        s.dirty = false;
+        s.mapsDirty = false;
       }
     }
   }
@@ -1820,6 +1830,6 @@ export class Arena {
     }
 
     this.stampInitialSpawnInk();
-    this.flushDirtyTextures();
+    this.flushDirtyTextures(true);
   }
 }
