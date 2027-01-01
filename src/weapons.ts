@@ -575,18 +575,20 @@ export class WeaponSystem {
       opacity: 0.88,
       flatShading: false,
     });
-    const puffGeo = new THREE.DodecahedronGeometry(1.5, 0);
+    const puffGeo = new THREE.SphereGeometry(1.48, 16, 12);
     const offsets: [number, number, number, number][] = [
-      [0, 0, 0, 1.35],
-      [-1.7, -0.25, 0.4, 0.95],
-      [1.7, -0.2, -0.35, 1.0],
-      [0.2, 0.35, 1.35, 0.85],
-      [-0.3, 0.25, -1.4, 0.9],
+      [0, 0.1, 0, 1.38],
+      [-1.75, -0.22, 0.35, 0.98],
+      [1.75, -0.18, -0.3, 1.04],
+      [0.2, 0.38, 1.3, 0.88],
+      [-0.3, 0.28, -1.35, 0.92],
+      [0.95, 0.45, 0.55, 0.78],
+      [-1.0, 0.42, -0.5, 0.76],
     ];
     for (const [ox, oy, oz, s] of offsets) {
       const m = new THREE.Mesh(puffGeo, cloudMat);
       m.position.set(ox, oy, oz);
-      m.scale.setScalar(s);
+      m.scale.set(s, s * 0.74, s * 0.92);
       group.add(m);
     }
     group.scale.setScalar(0.28);

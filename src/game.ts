@@ -1661,6 +1661,7 @@ export class Game {
       this.camera.lookAt(0, 0, 0);
     }
 
+    this.arena.updateClouds(dt);
     this.arena.flushDirtyTextures();
     this.renderer.render(this.scene, this.camera);
   };
@@ -1867,6 +1868,12 @@ export class Game {
     }
 
     this.camera.position.lerp(desiredPos, Math.min(1, dt * 18));
+    // Dynamic Nintendo-style speed FOV punch when swimming fast in friendly ink or surging
+    const targetFov = (p.form === 'squid' && p.inFriendlyInk) ? 70 : p.isSuperJumping ? 76 : 64;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
+      this.camera.updateProjectionMatrix();
+    }
     const lookTarget = pivot.clone().addScaledVector(forward, 18).addScaledVector(right, rightOffset * 0.35);
     this.camera.lookAt(lookTarget);
   }

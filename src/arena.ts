@@ -67,6 +67,7 @@ export class Arena {
   private readonly floorScoreMask: Uint8Array; // 1 = walkable/scorable floor cell, 0 = under solid box
   private readonly boxSurfaces = new Map<string, PaintableBoxSurfaces>();
   private readonly allSurfaces: PaintableSurface[] = [];
+  private readonly cloudGroups: THREE.Group[] = [];
   private flushFrame = 0;
   private readonly stageGroup = new THREE.Group();
   private stageId: StageId = 'urchin_underpass';
@@ -287,6 +288,20 @@ export class Arena {
       grp.position.set(cx, cy, cz);
       grp.lookAt(0, cy, 0);
       scene.add(grp);
+      this.cloudGroups.push(grp);
+    }
+  }
+
+  public updateClouds(dt: number): void {
+    const angle = dt * 0.012;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    for (const c of this.cloudGroups) {
+      const x = c.position.x;
+      const z = c.position.z;
+      c.position.x = x * cos - z * sin;
+      c.position.z = x * sin + z * cos;
+      c.lookAt(0, c.position.y, 0);
     }
   }
 
@@ -354,10 +369,10 @@ export class Arena {
     ctx.fillStyle = this.floorBaseColor;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle concrete tile checkerboard
+    // Subtle concrete tile checkerboard (rich mid-grey urban tone so neon ink pops!)
     const tiles = 16;
     const tilePx = w / tiles;
-    ctx.fillStyle = '#dfe4ee';
+    ctx.fillStyle = '#b2bac9';
     for (let y = 0; y < tiles; y++) {
       for (let x = 0; x < tiles; x++) {
         if ((x + y) % 2 === 0) {
@@ -366,8 +381,8 @@ export class Arena {
       }
     }
 
-    // Crisp architectural grid lines
-    ctx.strokeStyle = 'rgba(130, 145, 175, 0.24)';
+    // Crisp architectural expansion seams
+    ctx.strokeStyle = 'rgba(72, 82, 102, 0.28)';
     ctx.lineWidth = 2;
     for (let i = 0; i <= tiles; i++) {
       const p = i * tilePx;
@@ -382,9 +397,9 @@ export class Arena {
       ctx.stroke();
     }
 
-    // Center court stripe & circle
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-    ctx.lineWidth = 6;
+    // Center court stripe, tactical circle & directional Splatoon lane arrows
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(0, h / 2);
     ctx.lineTo(w, h / 2);
@@ -393,6 +408,34 @@ export class Arena {
     ctx.beginPath();
     ctx.arc(w / 2, h / 2, w * 0.14, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 4;
+    for (const dir of [-1, 1]) {
+      for (const offset of [0.22, 0.27]) {
+        const cy = h * (0.5 + dir * offset);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.44, cy + dir * 20);
+        ctx.lineTo(w * 0.5, cy);
+        ctx.lineTo(w * 0.56, cy + dir * 20);
+        ctx.stroke();
+      }
+    }
+
+    // Urban yellow/charcoal hazard border curb frame
+    const band = 14;
+    ctx.save();
+    ctx.fillStyle = '#2a3040';
+    ctx.fillRect(0, 0, w, band);
+    ctx.fillRect(0, h - band, w, band);
+    ctx.fillRect(0, 0, band, h);
+    ctx.fillRect(w - band, 0, band, h);
+    ctx.fillStyle = 'rgba(244, 196, 37, 0.85)';
+    for (let i = -h; i < w + h; i += 44) {
+      ctx.fillRect(i, 0, 22, band);
+      ctx.fillRect(i, h - band, 22, band);
+    }
+    ctx.restore();
 
     // Subtle team lane accents near spawn zones (uses current TEAM_COLORS!)
     ctx.fillStyle = TEAM_COLORS[1].css;
